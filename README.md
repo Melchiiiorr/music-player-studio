@@ -7,7 +7,8 @@ de Windows.
 ![Macro Deck 3](https://img.shields.io/badge/Macro%20Deck-3-1db954)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![Windows](https://img.shields.io/badge/Windows-10%201803%2B-0078d4)
-![Version](https://img.shields.io/badge/version-1.7.1-informational)
+![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
+![Version](https://img.shields.io/badge/version-1.8.0-informational)
 
 > 🇬🇧 *A fully customizable now-playing widget for Macro Deck 3 on Windows, plus per-app audio output, in-app volume
 > and add-to-playlist widgets for Spotify (free, via Spicetify) and YouTube Music. UI in English and French.*
@@ -52,7 +53,7 @@ YouTube Music fonctionne avec l'appli **YouTube Music Desktop** / **Pear Desktop
 
 ## 📦 Installation
 
-1. Télécharge **`Music Player Studio 1.7.1.macroDeckPlugin`** dans les [Releases](../../releases).
+1. Télécharge **`Music Player Studio 1.8.0.macroDeckPlugin`** dans les [Releases](../../releases).
 2. Macro Deck → **Intégrations → Installer depuis un fichier…** → choisis le fichier.
 3. Le paquet n'est pas signé par le Store : coche la case de consentement. Les mises à jour gardent les réglages
    de tes widgets.
@@ -92,7 +93,7 @@ restent dans la configuration Macro Deck de ton PC ; le pont Spicetify n'écoute
 
 ## 📄 Licence
 
-À définir par l'auteur (ex. MIT) — ajoute un fichier `LICENSE` avant de publier.
+Distribué sous licence [MIT](LICENSE) : libre d'utiliser, modifier et redistribuer, en gardant cette licence.
 
 ---
 
