@@ -1,4 +1,4 @@
-# Music Player Studio 1.8.0 — guide de configuration
+# Music Player Studio 1.8.1 — guide de configuration
 
 ## 1. Suivre deux ou trois plateformes
 
@@ -63,8 +63,8 @@ avec le plugin, refais simplement « Spotify via Spicetify » dans Intégrations
 4. L'assistant affiche un code : ouvre <https://www.google.com/device>, saisis-le, autorise YouTube (si Google
    prévient que l'appli n'est pas validée : *Paramètres avancés › Continuer*, c'est la tienne), puis **Continuer**.
 5. Quota gratuit : 10 000 unités/jour. Un ajout coûte 50 unités (≈ 200 ajouts/jour). Sans appli de bureau
-   connectée (étape suivante), le titre est retrouvé par une recherche (100 unités) : connecte Pear Desktop ou
-   YouTube Music Desktop pour ajouter la vidéo exacte et économiser le quota.
+   connectée (étape suivante), le titre est retrouvé par une recherche (100 unités) : connecte Pear Desktop,
+   YouTube Music Desktop ou Limusic pour ajouter la vidéo exacte et économiser le quota.
 
 ### YouTube Music — volume interne (appli de bureau)
 
@@ -75,6 +75,14 @@ YouTube Music n'a pas d'API de volume : il faut l'une de ces applis de bureau.
 - **YouTube Music Desktop App** (ytmdesktop) : *Paramètres › Intégrations* › active **Companion server** et
   **Enable companion authorization**. L'assistant affiche un code : vérifie qu'il est identique dans l'appli et
   autorise.
+- **Limusic** : elle utilise la même API et le même port (9863) que YouTube Music Desktop App. *Paramètres ›
+  Intégrations* › active **Laisser d'autres programmes contrôler Limusic**, puis **Autoriser de nouvelles applis**.
+  Dans l'assistant, choisis *YouTube Music Desktop App ou Limusic* et autorise le code affiché (30 secondes).
+  Ferme YouTube Music Desktop App avant, et si tu l'avais déjà connectée, supprime cette configuration : son
+  autorisation ne vaut pas pour Limusic. Les widgets affichent Limusic sous le nom « YouTube Music ».
+
+Ces deux applis ne donnent leur état que toutes les 5 secondes : un volume changé dans l'appli elle-même met jusqu'à
+5 secondes à apparaître sur le widget.
 
 ## 4. Volume de l'appli
 
@@ -84,7 +92,7 @@ réglages du widget (« Ce que le curseur règle ») :
 | Choix | Ce qui bouge | Compte |
 |---|---|---|
 | **Mélangeur** | le curseur de l'appli dans le mélangeur de volume de Windows | aucun |
-| **Dans l'appli** | le volume interne de l'appli (sa propre barre de volume) | Spotify Premium, ou YouTube Music Desktop / Pear Desktop connecté |
+| **Dans l'appli** | le volume interne de l'appli (sa propre barre de volume) | Spotify Premium, ou YouTube Music Desktop / Limusic / Pear Desktop connecté |
 | **Auto** (défaut) | dans l'appli si elle est connectée, sinon le mélangeur | — |
 
 Sans Spotify Premium : mets Spotify sur **Mélangeur** (ou laisse Auto). Avec YouTube Music Desktop connecté :

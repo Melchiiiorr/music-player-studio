@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+        <EnableWindowsTargeting>true</EnableWindowsTargeting>
+        <!-- The Windows TFM only mirrors the plugin's. Without the generated [SupportedOSPlatform] the suite also
+             runs on Linux and macOS CI, where the media source is the unsupported stand-in and nothing calls
+             WinRT. -->
+        <GenerateSupportedOSPlatformAttribute>false</GenerateSupportedOSPlatformAttribute>
+        <!-- Underscored test names, like the Macro Deck repository's own test projects. -->
+        <NoWarn>$(NoWarn);CA1707;CA1416;CA1861;CA2000</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="JsonSchema.Net" />
+        <PackageReference Include="MacroDeck.Plugin.Testing" />
+        <PackageReference Include="MacroDeck.Ui.Testing" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="NUnit" />
+        <PackageReference Include="NUnit.Analyzers" PrivateAssets="all" />
+        <PackageReference Include="NUnit3TestAdapter" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\MusicPlayerStudio\MusicPlayerStudio.csproj" />
+    </ItemGroup>
+
+</Project>

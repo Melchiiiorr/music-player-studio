@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schemas.macro-deck.app/plugin-manifest-v1.schema.json",
+  "manifestVersion": 1,
+  "id": "com.musicplayerstudio.music-player-studio",
+  "name": "Music Player Studio",
+  "version": "1.8.1",
+  "description": "A fully customizable now-playing widget for any media app on Windows, plus per-app audio output, in-app volume (Spotify, YouTube Music) and add-to-playlist widgets.",
+  "icon": "Assets/icon.svg",
+  "entrypoints": {
+    "win-x64": {
+      "executable": "runtimes/win-x64/MusicPlayerStudio.dll",
+      "runtime": {
+        "kind": "FrameworkDependent",
+        "dotnetVersion": "10.0"
+      }
+    }
+  },
+  "publisher": {
+    "name": "Music Player Studio"
+  },
+  "license": "MIT",
+  "compatibility": {
+    "macroDeck": ">=3.0.0-0"
+  },
+  "permissions": [
+    "host:widget-types",
+    "host:variables",
+    "host:config",
+    "net:outbound",
+    "fs:user-files",
+    "process:spawn"
+  ]
+}

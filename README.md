@@ -8,7 +8,7 @@ de Windows.
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![Windows](https://img.shields.io/badge/Windows-10%201803%2B-0078d4)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
-![Version](https://img.shields.io/badge/version-1.8.0-informational)
+![Version](https://img.shields.io/badge/version-1.8.1-informational)
 
 > 🇬🇧 *A fully customizable now-playing widget for Macro Deck 3 on Windows, plus per-app audio output, in-app volume
 > and add-to-playlist widgets for Spotify (free, via Spicetify) and YouTube Music. UI in English and French.*
@@ -48,12 +48,12 @@ en un clic depuis l'assistant de comptes. Le volume interne et l'ajout aux playl
 **compte Spotify gratuit**, sans application développeur. L'extension ne communique qu'avec le plugin, en local
 (`ws://127.0.0.1:26560`).
 
-YouTube Music fonctionne avec l'appli **YouTube Music Desktop** / **Pear Desktop** (volume) et un compte Google
+YouTube Music fonctionne avec l'appli **YouTube Music Desktop**, **Limusic** ou **Pear Desktop** (volume) et un compte Google
 (playlists, via l'API YouTube Data gratuite).
 
 ## 📦 Installation
 
-1. Télécharge **`Music Player Studio 1.8.0.macroDeckPlugin`** dans les [Releases](../../releases).
+1. Télécharge **`Music Player Studio 1.8.1.macroDeckPlugin`** dans les [Releases](../../releases).
 2. Macro Deck → **Intégrations → Installer depuis un fichier…** → choisis le fichier.
 3. Le paquet n'est pas signé par le Store : coche la case de consentement. Les mises à jour gardent les réglages
    de tes widgets.
@@ -68,7 +68,7 @@ YouTube Music fonctionne avec l'appli **YouTube Music Desktop** / **Pear Desktop
 Prérequis : SDK .NET 10 et l'outil `macrodeck-plugin` (`dotnet tool install -g MacroDeck.Plugin.Cli`).
 
 ```bash
-dotnet test                                   # 305 tests
+dotnet test                                   # 322 tests
 cd src/MusicPlayerStudio
 macrodeck-plugin build --output ../../dist    # produit le .macroDeckPlugin
 macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus PNG
@@ -79,7 +79,7 @@ macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus
 | Dossier | Contenu |
 |---|---|
 | `Media/` | Sessions média de Windows (titre, pochette, position, commandes) ; `Media/Audio/` : sorties et volume par appli (Core Audio) |
-| `Accounts/` | Spotify, YouTube Data, Pear Desktop, YouTube Music Desktop, OAuth, assistant de comptes, pont Spicetify local |
+| `Accounts/` | Spotify, YouTube Data, Pear Desktop, YouTube Music Desktop / Limusic, OAuth, assistant de comptes, pont Spicetify local |
 | `Widget/` | Le lecteur (vue adaptative, ajustement, couleurs) ; `Output/`, `Volume/`, `Playlist/` : widgets compagnons ; `Tiles/` : vue, liste intégrée et réglages communs |
 | `Spicetify/` | L'extension Spicetify et son installateur |
 | `Variables/` | La variable `music_player_studio_volume` |

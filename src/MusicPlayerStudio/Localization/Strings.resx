@@ -1,0 +1,799 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- The default-language file. Every translation is checked against it and the fallback chain ends
+       here, so it is required even for a plugin that ships one language. Add a language by adding
+       Localization/Strings.<culture>.resx beside it (Strings.de.resx, Strings.pt-BR.resx).
+       A dotted key becomes a nested class: Actions.LogMessage.Name is Strings.Actions.LogMessage.Name(). -->
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Widget.Name" xml:space="preserve">
+    <value>Music Player Studio</value>
+  </data>
+  <data name="Widget.Description" xml:space="preserve">
+    <value>Shows what any app is playing, with every size, font and colour up to you.</value>
+  </data>
+  <data name="Widget.State.NothingPlaying" xml:space="preserve">
+    <value>Nothing playing</value>
+  </data>
+  <data name="Widget.State.StartSomething" xml:space="preserve">
+    <value>Play music in any app</value>
+  </data>
+  <data name="Widget.State.AppNotRunning" xml:space="preserve">
+    <value>{app} is not open</value>
+  </data>
+  <data name="Widget.State.OpenApp" xml:space="preserve">
+    <value>Start it to see its music here</value>
+  </data>
+  <data name="Widget.State.WindowsOnly" xml:space="preserve">
+    <value>Windows only</value>
+  </data>
+  <data name="Widget.State.WindowsOnlyDetail" xml:space="preserve">
+    <value>Media sessions are read from Windows</value>
+  </data>
+  <data name="Widget.State.Starting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="Widget.State.Failed" xml:space="preserve">
+    <value>Media unavailable</value>
+  </data>
+  <data name="Widget.State.FailedDetail" xml:space="preserve">
+    <value>Retrying in a moment</value>
+  </data>
+  <data name="Widget.Controls.Previous" xml:space="preserve">
+    <value>Previous track</value>
+  </data>
+  <data name="Widget.Controls.PlayPause" xml:space="preserve">
+    <value>Play or pause</value>
+  </data>
+  <data name="Widget.Controls.Next" xml:space="preserve">
+    <value>Next track</value>
+  </data>
+  <data name="Widget.Command.Failed" xml:space="preserve">
+    <value>{app} did not accept the command</value>
+  </data>
+  <data name="Config.Source.Heading" xml:space="preserve">
+    <value>Music source</value>
+  </data>
+  <data name="Config.App.Label" xml:space="preserve">
+    <value>Apps</value>
+  </data>
+  <data name="Config.App.Description" xml:space="preserve">
+    <value>The apps whose music is shown. Leave empty to follow whatever plays; pick two or three to show only them and ignore every other sound. Start an app to add it to this list.</value>
+  </data>
+  <data name="Config.App.Auto" xml:space="preserve">
+    <value>Automatic (the app that is playing)</value>
+  </data>
+  <data name="Config.App.NotRunning" xml:space="preserve">
+    <value>{app} (not open)</value>
+  </data>
+  <data name="Config.FallbackToPlaying.Label" xml:space="preserve">
+    <value>Show the playing app while this one is closed</value>
+  </data>
+  <data name="Config.Layout.Heading" xml:space="preserve">
+    <value>Layout</value>
+  </data>
+  <data name="Config.Layout.Label" xml:space="preserve">
+    <value>Style</value>
+  </data>
+  <data name="Config.Layout.Auto" xml:space="preserve">
+    <value>Automatic (adapts to the widget's shape)</value>
+  </data>
+  <data name="Config.Layout.Description" xml:space="preserve">
+    <value>Every style adapts to the widget's size. Cover on top needs a tall widget and uses the cover on the left otherwise.</value>
+  </data>
+  <data name="Config.Layout.CoverLeft" xml:space="preserve">
+    <value>Cover on the left</value>
+  </data>
+  <data name="Config.Layout.CoverTop" xml:space="preserve">
+    <value>Cover on top (tall widgets)</value>
+  </data>
+  <data name="Config.Layout.CoverBackground" xml:space="preserve">
+    <value>Cover as background</value>
+  </data>
+  <data name="Config.Layout.TextOnly" xml:space="preserve">
+    <value>Text only</value>
+  </data>
+  <data name="Config.Align.Label" xml:space="preserve">
+    <value>Text alignment</value>
+  </data>
+  <data name="Config.Align.Auto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Config.Align.Start" xml:space="preserve">
+    <value>Left</value>
+  </data>
+  <data name="Config.Align.Center" xml:space="preserve">
+    <value>Centre</value>
+  </data>
+  <data name="Config.Align.End" xml:space="preserve">
+    <value>Right</value>
+  </data>
+  <data name="Config.CoverSize.Label" xml:space="preserve">
+    <value>Cover size (%)</value>
+  </data>
+  <data name="Config.CoverRadius.Label" xml:space="preserve">
+    <value>Cover corner rounding (%)</value>
+  </data>
+  <data name="Config.Text.Heading" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Config.TitleSize.Label" xml:space="preserve">
+    <value>Title size (%)</value>
+  </data>
+  <data name="Config.ArtistSize.Label" xml:space="preserve">
+    <value>Artist size (%)</value>
+  </data>
+  <data name="Config.AlbumSize.Label" xml:space="preserve">
+    <value>Album size (%)</value>
+  </data>
+  <data name="Config.AppNameSize.Label" xml:space="preserve">
+    <value>App name size (%)</value>
+  </data>
+  <data name="Config.TimeSize.Label" xml:space="preserve">
+    <value>Time size (%)</value>
+  </data>
+  <data name="Config.TitleLines.Label" xml:space="preserve">
+    <value>Lines for the title</value>
+  </data>
+  <data name="Config.ArtistLines.Label" xml:space="preserve">
+    <value>Lines for the artist</value>
+  </data>
+  <data name="Config.TitleWeight.Label" xml:space="preserve">
+    <value>Title weight</value>
+  </data>
+  <data name="Config.TitleWeight.Regular" xml:space="preserve">
+    <value>Regular</value>
+  </data>
+  <data name="Config.TitleWeight.Medium" xml:space="preserve">
+    <value>Medium</value>
+  </data>
+  <data name="Config.TitleWeight.SemiBold" xml:space="preserve">
+    <value>Semi-bold</value>
+  </data>
+  <data name="Config.TitleWeight.Bold" xml:space="preserve">
+    <value>Bold</value>
+  </data>
+  <data name="Config.TitleFont.Label" xml:space="preserve">
+    <value>Title font</value>
+  </data>
+  <data name="Config.TextFont.Label" xml:space="preserve">
+    <value>Font of the other text</value>
+  </data>
+  <data name="Config.Font.Default" xml:space="preserve">
+    <value>Default font</value>
+  </data>
+  <data name="Config.AutoShrink.Label" xml:space="preserve">
+    <value>Shrink long text to fit</value>
+  </data>
+  <data name="Config.AutoShrink.Description" xml:space="preserve">
+    <value>Off: long text is cut with … and always keeps the size you chose.</value>
+  </data>
+  <data name="Config.Elements.Heading" xml:space="preserve">
+    <value>Elements</value>
+  </data>
+  <data name="Config.ShowTitle.Label" xml:space="preserve">
+    <value>Title</value>
+  </data>
+  <data name="Config.ShowArtist.Label" xml:space="preserve">
+    <value>Artist</value>
+  </data>
+  <data name="Config.ShowAlbum.Label" xml:space="preserve">
+    <value>Album</value>
+  </data>
+  <data name="Config.ShowAppName.Label" xml:space="preserve">
+    <value>App name</value>
+  </data>
+  <data name="Config.ShowTimeline.Label" xml:space="preserve">
+    <value>Progress bar</value>
+  </data>
+  <data name="Config.ShowTimes.Label" xml:space="preserve">
+    <value>Elapsed and total time</value>
+  </data>
+  <data name="Config.ShowControls.Label" xml:space="preserve">
+    <value>Previous, play/pause and next buttons</value>
+  </data>
+  <data name="Config.ControlsSize.Label" xml:space="preserve">
+    <value>Button size (%)</value>
+  </data>
+  <data name="Config.Colors.Heading" xml:space="preserve">
+    <value>Colours</value>
+  </data>
+  <data name="Config.Colors.Description" xml:space="preserve">
+    <value>Leave a colour empty to let the widget choose one that matches the cover.</value>
+  </data>
+  <data name="Config.TitleColor.Label" xml:space="preserve">
+    <value>Title colour</value>
+  </data>
+  <data name="Config.TextColor.Label" xml:space="preserve">
+    <value>Artist and album colour</value>
+  </data>
+  <data name="Config.AccentColor.Label" xml:space="preserve">
+    <value>Accent colour (progress bar, play button)</value>
+  </data>
+  <data name="Config.ControlsColor.Label" xml:space="preserve">
+    <value>Button colour</value>
+  </data>
+  <data name="Config.BackgroundFromCover.Label" xml:space="preserve">
+    <value>Tint the background with the cover colour</value>
+  </data>
+  <data name="Config.BackgroundFromCover.Description" xml:space="preserve">
+    <value>Used while no background colour is set below.</value>
+  </data>
+  <data name="Config.DimWhenPaused.Label" xml:space="preserve">
+    <value>Dim the cover while paused</value>
+  </data>
+  <data name="Config.App.Placeholder" xml:space="preserve">
+    <value>Automatic (the app that plays)</value>
+  </data>
+  <data name="Widget.State.AppsNotRunning" xml:space="preserve">
+    <value>None of your apps is open</value>
+  </data>
+  <data name="Widget.State.OpenOneOf" xml:space="preserve">
+    <value>Start {apps} to see the music here</value>
+  </data>
+  <data name="Accounts.UnknownStep" xml:space="preserve">
+    <value>This step is unknown; start again.</value>
+  </data>
+  <data name="Accounts.ChooseService" xml:space="preserve">
+    <value>Pick what to connect.</value>
+  </data>
+  <data name="Accounts.ServiceTitle" xml:space="preserve">
+    <value>Connect a music account</value>
+  </data>
+  <data name="Accounts.ServiceDescription" xml:space="preserve">
+    <value>The volume and playlist widgets talk to your music services. Connect one service per run; run this again for the next one. Spotify: in-app volume and playlists (Premium). YouTube Music: a Google account for playlists, and the desktop app for in-app volume and the exact track.</value>
+  </data>
+  <data name="Accounts.ServiceLabel" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="Accounts.Services.Spotify" xml:space="preserve">
+    <value>Spotify account (volume and playlists)</value>
+  </data>
+  <data name="Accounts.Services.Google" xml:space="preserve">
+    <value>Google account (YouTube Music playlists)</value>
+  </data>
+  <data name="Accounts.Services.Pear" xml:space="preserve">
+    <value>Pear Desktop / YouTube Music app by th-ch (volume)</value>
+  </data>
+  <data name="Accounts.Services.Ytm" xml:space="preserve">
+    <value>YouTube Music Desktop App or Limusic (volume)</value>
+  </data>
+  <data name="Accounts.EnterClientId" xml:space="preserve">
+    <value>Paste the Client ID.</value>
+  </data>
+  <data name="Accounts.EnterClientSecret" xml:space="preserve">
+    <value>Paste the client secret.</value>
+  </data>
+  <data name="Accounts.ClientId" xml:space="preserve">
+    <value>Client ID</value>
+  </data>
+  <data name="Accounts.ClientSecret" xml:space="preserve">
+    <value>Client secret</value>
+  </data>
+  <data name="Accounts.RedirectUri" xml:space="preserve">
+    <value>Redirect URI</value>
+  </data>
+  <data name="Accounts.Host" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Accounts.Port" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="Accounts.Unreachable" xml:space="preserve">
+    <value>{service} could not be reached. Check the connection and try again.</value>
+  </data>
+  <data name="Accounts.WaitingTitle" xml:space="preserve">
+    <value>Waiting for the sign-in</value>
+  </data>
+  <data name="Accounts.WaitingDescription" xml:space="preserve">
+    <value>Finish signing in in the browser window, then come back here.</value>
+  </data>
+  <data name="Accounts.Spotify.Title" xml:space="preserve">
+    <value>Connect Spotify</value>
+  </data>
+  <data name="Accounts.Spotify.Description" xml:space="preserve">
+    <value>Spotify only lets apps you create yourself use its API. It takes two minutes and is free; the in-app volume needs Spotify Premium, and since February 2026 so does any developer app.</value>
+  </data>
+  <data name="Accounts.Spotify.CreateApp" xml:space="preserve">
+    <value>Open the Spotify developer dashboard, sign in and create an app (any name). Tick "Web API".</value>
+  </data>
+  <data name="Accounts.Spotify.AddRedirect" xml:space="preserve">
+    <value>In the app's settings, add this Redirect URI exactly:</value>
+  </data>
+  <data name="Accounts.Spotify.CopyClientId" xml:space="preserve">
+    <value>Copy the app's Client ID below, then continue: Spotify asks you to accept.</value>
+  </data>
+  <data name="Accounts.Spotify.Dashboard" xml:space="preserve">
+    <value>Spotify developer dashboard</value>
+  </data>
+  <data name="Accounts.Spotify.NotAuthorized" xml:space="preserve">
+    <value>Spotify has not confirmed the sign-in yet. Accept it in the browser, then continue.</value>
+  </data>
+  <data name="Accounts.Spotify.ExchangeFailed" xml:space="preserve">
+    <value>Spotify refused the sign-in. Check the Client ID and that the Redirect URI matches exactly.</value>
+  </data>
+  <data name="Accounts.Spotify.ProfileFailed" xml:space="preserve">
+    <value>Signed in, but Spotify refuses this account. In the dashboard, add your Spotify account's e-mail under "User Management", and check the app owner has Premium.</value>
+  </data>
+  <data name="Accounts.Google.Title" xml:space="preserve">
+    <value>Connect a Google account</value>
+  </data>
+  <data name="Accounts.Google.Description" xml:space="preserve">
+    <value>YouTube Music playlists are YouTube playlists, reached through the free YouTube Data API with a Google Cloud project of your own.</value>
+  </data>
+  <data name="Accounts.Google.EnableApi" xml:space="preserve">
+    <value>In Google Cloud, create a project and enable "YouTube Data API v3".</value>
+  </data>
+  <data name="Accounts.Google.ConsentScreen" xml:space="preserve">
+    <value>Set up the OAuth consent screen (External), then set its publishing status to "In production": in "Testing" Google signs you out every 7 days. No review is needed for your own use.</value>
+  </data>
+  <data name="Accounts.Google.CreateClient" xml:space="preserve">
+    <value>Under Credentials, create an OAuth client ID of type "TVs and Limited Input devices" and copy its ID and secret below.</value>
+  </data>
+  <data name="Accounts.Google.ApiLink" xml:space="preserve">
+    <value>Enable YouTube Data API v3</value>
+  </data>
+  <data name="Accounts.Google.CredentialsLink" xml:space="preserve">
+    <value>Credentials</value>
+  </data>
+  <data name="Accounts.Google.LinkTitle" xml:space="preserve">
+    <value>Sign in with Google</value>
+  </data>
+  <data name="Accounts.Google.LinkDescription" xml:space="preserve">
+    <value>Open Google's page, enter the code and allow access to YouTube.</value>
+  </data>
+  <data name="Accounts.Google.EnterCode" xml:space="preserve">
+    <value>Enter this code on Google's page:</value>
+  </data>
+  <data name="Accounts.Google.Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Accounts.Google.Unverified" xml:space="preserve">
+    <value>Google may warn that the app is not verified: it is yours, choose Advanced, then continue.</value>
+  </data>
+  <data name="Accounts.Google.ThenContinue" xml:space="preserve">
+    <value>Once Google says you can return to your device, press Continue.</value>
+  </data>
+  <data name="Accounts.Google.OpenGoogle" xml:space="preserve">
+    <value>Open google.com/device</value>
+  </data>
+  <data name="Accounts.Google.ClientRejected" xml:space="preserve">
+    <value>Google refused this client. It must be of the type "TVs and Limited Input devices".</value>
+  </data>
+  <data name="Accounts.Google.Denied" xml:space="preserve">
+    <value>Access was refused on Google's page.</value>
+  </data>
+  <data name="Accounts.Google.StillWaiting" xml:space="preserve">
+    <value>Google has not confirmed yet. Finish on Google's page, then press Continue again.</value>
+  </data>
+  <data name="Accounts.Google.ApiDisabled" xml:space="preserve">
+    <value>Signed in, but YouTube refuses the requests. Check that "YouTube Data API v3" is enabled in this project.</value>
+  </data>
+  <data name="Accounts.Pear.Title" xml:space="preserve">
+    <value>Connect Pear Desktop</value>
+  </data>
+  <data name="Accounts.Pear.Description" xml:space="preserve">
+    <value>For the in-app volume and the exact track of the YouTube Music app by th-ch, now called Pear Desktop.</value>
+  </data>
+  <data name="Accounts.Pear.EnablePlugin" xml:space="preserve">
+    <value>In the app, open Plugins and turn on "API Server" (port 26538 unless you changed it).</value>
+  </data>
+  <data name="Accounts.Pear.Allow" xml:space="preserve">
+    <value>Press Continue, then click Allow in the window the app opens.</value>
+  </data>
+  <data name="Accounts.Pear.Refused" xml:space="preserve">
+    <value>The app refused the connection. Try again and click Allow.</value>
+  </data>
+  <data name="Accounts.Pear.Unreachable" xml:space="preserve">
+    <value>Nothing answers at {endpoint}. Is the app open with the API Server plugin on?</value>
+  </data>
+  <data name="Accounts.Ytm.Title" xml:space="preserve">
+    <value>Connect YouTube Music Desktop or Limusic</value>
+  </data>
+  <data name="Accounts.Ytm.Description" xml:space="preserve">
+    <value>For the in-app volume and the exact track of YouTube Music Desktop App (ytmdesktop) or Limusic. Keep only one of the two open: they share the same port.</value>
+  </data>
+  <data name="Accounts.Ytm.EnableCompanion" xml:space="preserve">
+    <value>In the app's settings, under Integrations, turn on "Companion server" and "Enable companion authorization". In Limusic, turn on the switch that lets other programs control it, then the one that allows new apps.</value>
+  </data>
+  <data name="Accounts.Ytm.ApproveTitle" xml:space="preserve">
+    <value>Approve in the app</value>
+  </data>
+  <data name="Accounts.Ytm.ApproveDescription" xml:space="preserve">
+    <value>Press Continue: the app asks you to allow Music Player Studio.</value>
+  </data>
+  <data name="Accounts.Ytm.CompareCode" xml:space="preserve">
+    <value>Check that the app shows this code before allowing:</value>
+  </data>
+  <data name="Accounts.Ytm.AuthorizationDisabled" xml:space="preserve">
+    <value>The app refuses new connections. Turn on "Enable companion authorization" (in Limusic, allow new apps) and try again.</value>
+  </data>
+  <data name="Accounts.Ytm.Unreachable" xml:space="preserve">
+    <value>Nothing answers at {endpoint}. Is the app open with the companion server on?</value>
+  </data>
+  <data name="Accounts.Ytm.NotApproved" xml:space="preserve">
+    <value>The app did not approve the connection in time. Try again.</value>
+  </data>
+  <data name="Tiles.Config.MainSize" xml:space="preserve">
+    <value>Main text size</value>
+  </data>
+  <data name="Tiles.Config.SecondSize" xml:space="preserve">
+    <value>Secondary text size</value>
+  </data>
+  <data name="Tiles.Config.ShowIcon" xml:space="preserve">
+    <value>Show the icon</value>
+  </data>
+  <data name="Tiles.Config.IconSize" xml:space="preserve">
+    <value>Icon size</value>
+  </data>
+  <data name="Tiles.Config.Accent" xml:space="preserve">
+    <value>Accent colour</value>
+  </data>
+  <data name="Output.Name" xml:space="preserve">
+    <value>Audio output</value>
+  </data>
+  <data name="Output.Description" xml:space="preserve">
+    <value>Shows which output the playing app sounds on and moves only that app to another output, like the volume mixer.</value>
+  </data>
+  <data name="Output.Default" xml:space="preserve">
+    <value>Default output</value>
+  </data>
+  <data name="Output.DefaultNamed" xml:space="preserve">
+    <value>{output} (default)</value>
+  </data>
+  <data name="Output.Unsupported" xml:space="preserve">
+    <value>Audio output unavailable</value>
+  </data>
+  <data name="Output.UnsupportedDetail" xml:space="preserve">
+    <value>Needs Windows 10 (1803) or later</value>
+  </data>
+  <data name="Output.Silent" xml:space="preserve">
+    <value>{app} is not playing sound yet</value>
+  </data>
+  <data name="Output.Moving" xml:space="preserve">
+    <value>Switching…</value>
+  </data>
+  <data name="Output.NoOutputs" xml:space="preserve">
+    <value>No audio output is available.</value>
+  </data>
+  <data name="Output.MoveFailed" xml:space="preserve">
+    <value>{app} could not be moved to that output. Start playback in it and try again.</value>
+  </data>
+  <data name="Output.Picker.Title" xml:space="preserve">
+    <value>Output · {app}</value>
+  </data>
+  <data name="Output.Picker.DefaultRow" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="Output.Picker.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Output.Picker.Empty" xml:space="preserve">
+    <value>No audio output found.</value>
+  </data>
+  <data name="Output.Picker.Silent" xml:space="preserve">
+    <value>{app} is not playing sound yet: start playback first.</value>
+  </data>
+  <data name="Output.Config.Heading" xml:space="preserve">
+    <value>On press</value>
+  </data>
+  <data name="Output.Config.Mode" xml:space="preserve">
+    <value>A press</value>
+  </data>
+  <data name="Output.Config.ModeList" xml:space="preserve">
+    <value>Opens the list</value>
+  </data>
+  <data name="Output.Config.ModeCycle" xml:space="preserve">
+    <value>Next output</value>
+  </data>
+  <data name="Output.Config.Cycle" xml:space="preserve">
+    <value>Outputs to cycle through</value>
+  </data>
+  <data name="Output.Config.CycleDescription" xml:space="preserve">
+    <value>Each press moves the app to the next one. Leave empty to go through all of them.</value>
+  </data>
+  <data name="Output.Config.CyclePlaceholder" xml:space="preserve">
+    <value>All outputs</value>
+  </data>
+  <data name="Output.Config.Missing" xml:space="preserve">
+    <value>Disconnected output</value>
+  </data>
+  <data name="Service.Connect.Spotify" xml:space="preserve">
+    <value>Connect Spotify (Spicetify, or a Premium account) in Integrations › Music Player Studio</value>
+  </data>
+  <data name="Service.Connect.YouTubeApp" xml:space="preserve">
+    <value>Connect Pear Desktop, YouTube Music Desktop or Limusic in Integrations › Music Player Studio</value>
+  </data>
+  <data name="Service.Connect.Google" xml:space="preserve">
+    <value>Connect your YouTube (Google) account in Integrations › Music Player Studio</value>
+  </data>
+  <data name="Service.Unauthorized" xml:space="preserve">
+    <value>{service} no longer accepts the connection. Connect the account again.</value>
+  </data>
+  <data name="Service.PremiumRequired" xml:space="preserve">
+    <value>Spotify Premium is needed to control the volume.</value>
+  </data>
+  <data name="Service.NoActiveDevice" xml:space="preserve">
+    <value>Spotify has no active device. Start playback in Spotify first.</value>
+  </data>
+  <data name="Service.TrackNotFound" xml:space="preserve">
+    <value>This track could not be found on {service}.</value>
+  </data>
+  <data name="Service.QuotaExceeded" xml:space="preserve">
+    <value>Today's YouTube quota is used up. Try again tomorrow.</value>
+  </data>
+  <data name="Service.Rejected" xml:space="preserve">
+    <value>{service} refused the request.</value>
+  </data>
+  <data name="Volume.Name" xml:space="preserve">
+    <value>App volume</value>
+  </data>
+  <data name="Volume.Description" xml:space="preserve">
+    <value>A slider for the music app's own volume: its slider in Windows' volume mixer, or the volume inside Spotify / YouTube Music. Never the PC's volume.</value>
+  </data>
+  <data name="Volume.Title" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Volume.Reading" xml:space="preserve">
+    <value>Reading the volume…</value>
+  </data>
+  <data name="Volume.Config.Heading" xml:space="preserve">
+    <value>Slider</value>
+  </data>
+  <data name="Volume.Config.Orientation" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="Volume.Config.Auto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Volume.Config.Horizontal" xml:space="preserve">
+    <value>Horizontal</value>
+  </data>
+  <data name="Volume.Config.Vertical" xml:space="preserve">
+    <value>Vertical</value>
+  </data>
+  <data name="Volume.Config.ShowPercent" xml:space="preserve">
+    <value>Show the percentage</value>
+  </data>
+  <data name="Volume.Config.Step" xml:space="preserve">
+    <value>Step (%)</value>
+  </data>
+  <data name="Playlist.Name" xml:space="preserve">
+    <value>Add to playlist</value>
+  </data>
+  <data name="Playlist.Description" xml:space="preserve">
+    <value>Adds the track playing to one of your playlists on the platform that plays it: Spotify or YouTube Music.</value>
+  </data>
+  <data name="Playlist.Add" xml:space="preserve">
+    <value>Add to playlist</value>
+  </data>
+  <data name="Playlist.Adding" xml:space="preserve">
+    <value>Adding…</value>
+  </data>
+  <data name="Playlist.Added" xml:space="preserve">
+    <value>Added!</value>
+  </data>
+  <data name="Playlist.Unsupported" xml:space="preserve">
+    <value>Only for Spotify and YouTube Music ({app} plays now)</value>
+  </data>
+  <data name="Playlist.Picker.Title" xml:space="preserve">
+    <value>Add to…</value>
+  </data>
+  <data name="Playlist.Picker.Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Playlist.Picker.Empty" xml:space="preserve">
+    <value>No playlist you can add to.</value>
+  </data>
+  <data name="Playlist.Config.Heading" xml:space="preserve">
+    <value>Playlists</value>
+  </data>
+  <data name="Playlist.Config.Hint" xml:space="preserve">
+    <value>A press lists the playlists of the account that matches the app playing. Connect Spotify or your YouTube (Google) account in Integrations › Music Player Studio.</value>
+  </data>
+  <data name="Playlist.Config.ShowTrack" xml:space="preserve">
+    <value>Show the track playing</value>
+  </data>
+  <data name="Variable.Volume.Name" xml:space="preserve">
+    <value>Music app volume</value>
+  </data>
+  <data name="Variable.Volume.Description" xml:space="preserve">
+    <value>The volume of the music app playing, 0 to 100: inside Spotify / YouTube Music when connected, otherwise its slider in the volume mixer. Writable: bind it to a slider to move it.</value>
+  </data>
+  <data name="Variable.Volume.Invalid" xml:space="preserve">
+    <value>The volume must be a number from 0 to 100.</value>
+  </data>
+  <data name="Variable.Volume.NoApp" xml:space="preserve">
+    <value>No app is playing sound.</value>
+  </data>
+  <data name="Output.DefaultApp" xml:space="preserve">
+    <value>Default · {app}</value>
+  </data>
+  <data name="Output.DefaultShort" xml:space="preserve">
+    <value>Default output</value>
+  </data>
+  <data name="Volume.Unavailable" xml:space="preserve">
+    <value>Volume control needs Windows</value>
+  </data>
+  <data name="Volume.Silent" xml:space="preserve">
+    <value>{app} is not playing sound yet</value>
+  </data>
+  <data name="Volume.Config.ModeHeading" xml:space="preserve">
+    <value>What the slider moves</value>
+  </data>
+  <data name="Volume.Config.ModeHint" xml:space="preserve">
+    <value>Mixer: the app's slider in Windows' volume mixer, no account needed. In the app: the volume inside the app (Spotify Premium, or YouTube Music Desktop / Limusic / Pear Desktop connected). Automatic: in the app when it is connected, otherwise the mixer. Other apps always use the mixer.</value>
+  </data>
+  <data name="Volume.Config.Spotify" xml:space="preserve">
+    <value>Spotify</value>
+  </data>
+  <data name="Volume.Config.YouTube" xml:space="preserve">
+    <value>YouTube Music</value>
+  </data>
+  <data name="Volume.Config.ModeAuto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Volume.Config.ModeMixer" xml:space="preserve">
+    <value>Mixer</value>
+  </data>
+  <data name="Volume.Config.ModeApp" xml:space="preserve">
+    <value>In the app</value>
+  </data>
+  <data name="Tiles.Config.Icon" xml:space="preserve">
+    <value>Icon</value>
+  </data>
+  <data name="Tiles.Config.IconColor" xml:space="preserve">
+    <value>Icon colour</value>
+  </data>
+  <data name="Volume.Config.SpotifyColor" xml:space="preserve">
+    <value>Slider colour for Spotify</value>
+  </data>
+  <data name="Volume.Config.YouTubeColor" xml:space="preserve">
+    <value>Slider colour for YouTube Music</value>
+  </data>
+  <data name="Icons.Auto" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Icons.Speaker" xml:space="preserve">
+    <value>Speaker</value>
+  </data>
+  <data name="Icons.Headphones" xml:space="preserve">
+    <value>Headphones</value>
+  </data>
+  <data name="Icons.Sliders" xml:space="preserve">
+    <value>Sliders</value>
+  </data>
+  <data name="Icons.Note" xml:space="preserve">
+    <value>Music note</value>
+  </data>
+  <data name="Icons.Disc" xml:space="preserve">
+    <value>Disc</value>
+  </data>
+  <data name="Icons.Playlist" xml:space="preserve">
+    <value>Playlist</value>
+  </data>
+  <data name="Icons.Plus" xml:space="preserve">
+    <value>Plus</value>
+  </data>
+  <data name="Icons.Heart" xml:space="preserve">
+    <value>Heart</value>
+  </data>
+  <data name="Icons.Star" xml:space="preserve">
+    <value>Star</value>
+  </data>
+  <data name="Icons.Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Icons.Desktop" xml:space="preserve">
+    <value>Computer</value>
+  </data>
+  <data name="Icons.Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Icons.Zap" xml:space="preserve">
+    <value>Lightning</value>
+  </data>
+  <data name="Accounts.Services.Spicetify" xml:space="preserve">
+    <value>Spotify through Spicetify (free account: volume and playlists)</value>
+  </data>
+  <data name="Accounts.Spicetify.Title" xml:space="preserve">
+    <value>Spotify through Spicetify</value>
+  </data>
+  <data name="Accounts.Spicetify.Description" xml:space="preserve">
+    <value>The plugin's Spicetify extension lets it set the volume inside Spotify and add the playing track to your playlists, with a free account and no developer app. Spicetify must already be installed.</value>
+  </data>
+  <data name="Accounts.Spicetify.Auto" xml:space="preserve">
+    <value>Leave "Install the extension" on and continue: the plugin copies its extension into Spicetify's folder, adds it and runs "spicetify apply", which restarts Spotify. Wait for Spotify to reopen.</value>
+  </data>
+  <data name="Accounts.Spicetify.Manual" xml:space="preserve">
+    <value>To do it yourself: copy music-player-studio.js into this folder, then run these commands in a terminal.</value>
+  </data>
+  <data name="Accounts.Spicetify.Folder" xml:space="preserve">
+    <value>Extensions folder</value>
+  </data>
+  <data name="Accounts.Spicetify.Commands" xml:space="preserve">
+    <value>Commands</value>
+  </data>
+  <data name="Accounts.Spicetify.Site" xml:space="preserve">
+    <value>Spicetify</value>
+  </data>
+  <data name="Accounts.Spicetify.Install" xml:space="preserve">
+    <value>Install the extension</value>
+  </data>
+  <data name="Accounts.Spicetify.Missing" xml:space="preserve">
+    <value>Spicetify is not installed on this PC (no %appdata%\spicetify folder). Install it from spicetify.app, then try again.</value>
+  </data>
+  <data name="Accounts.Spicetify.Failed" xml:space="preserve">
+    <value>The extension could not be copied into Spicetify's folder. Copy it yourself (see above), then continue.</value>
+  </data>
+  <data name="Accounts.Spicetify.RunCommands" xml:space="preserve">
+    <value>The extension is in Spicetify's folder, but Spicetify could not be run from here. Run the two commands above in a terminal, wait for Spotify to reopen, then continue.</value>
+  </data>
+  <data name="Accounts.Spicetify.NotConnected" xml:space="preserve">
+    <value>The extension has not connected yet. Check that Spotify is open (restart it after "spicetify apply"), then continue to check again.</value>
+  </data>
+  <data name="Tiles.Config.PickerSize" xml:space="preserve">
+    <value>List size</value>
+  </data>
+  <data name="Tiles.Config.PickerSizeDescription" xml:space="preserve">
+    <value>Size of the list a press shows in the widget: bigger rows are easier to tap, smaller ones show more at once.</value>
+  </data>
+  <data name="Tiles.Config.PickerTitle" xml:space="preserve">
+    <value>List title</value>
+  </data>
+  <data name="Tiles.Config.PickerArrows" xml:space="preserve">
+    <value>Up and down arrows</value>
+  </data>
+  <data name="Tiles.Config.PickerClose" xml:space="preserve">
+    <value>Close cross</value>
+  </data>
+  <data name="Tiles.Config.PickerTimeout" xml:space="preserve">
+    <value>Closes by itself after (s)</value>
+  </data>
+  <data name="Tiles.Config.PickerTimeoutDescription" xml:space="preserve">
+    <value>Seconds without a touch before the list closes and the widget comes back.</value>
+  </data>
+  <data name="Tiles.Config.CustomTitle" xml:space="preserve">
+    <value>Main text</value>
+  </data>
+  <data name="Tiles.Config.CustomSubtitle" xml:space="preserve">
+    <value>Second line</value>
+  </data>
+  <data name="Tiles.Config.CustomPickerTitle" xml:space="preserve">
+    <value>List title text</value>
+  </data>
+  <data name="Tiles.Config.CustomTextDescription" xml:space="preserve">
+    <value>Leave empty for the automatic text. {app}, {track}, {artist} and {output} are replaced by the app, the track, the artist and the output.</value>
+  </data>
+  <data name="Tiles.Config.Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Tiles.Config.IconFile" xml:space="preserve">
+    <value>Icon picture</value>
+  </data>
+  <data name="Tiles.Config.IconFileDescription" xml:space="preserve">
+    <value>A picture file on the PC running Macro Deck (PNG, JPEG, GIF or WebP, up to 2 MB), drawn instead of the icon. Leave empty for the icon above.</value>
+  </data>
+  <data name="Tiles.Config.PickerHeading" xml:space="preserve">
+    <value>List on press</value>
+  </data>
+  <data name="Tiles.Config.PickerAnimation" xml:space="preserve">
+    <value>Opening and closing animation</value>
+  </data>
+  <data name="Output.Config.IconsHeading" xml:space="preserve">
+    <value>Icon per output</value>
+  </data>
+  <data name="Output.Config.PictureLabel" xml:space="preserve">
+    <value>{output} — own picture</value>
+  </data>
+</root>
