@@ -1,3 +1,5 @@
+![Music Player Studio, le lecteur de musique personnalisable pour Macro Deck 3](docs/banniere.png)
+
 # 🎵 Music Player Studio
 
 **Le lecteur de musique entièrement personnalisable pour Macro Deck 3** — titre, pochette, contrôles, sortie audio
