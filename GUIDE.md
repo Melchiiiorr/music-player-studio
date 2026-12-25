@@ -1,4 +1,4 @@
-# Music Player Studio 1.8.1 — guide de configuration
+# Music Player Studio 1.8.2 — guide de configuration
 
 ## 1. Suivre deux ou trois plateformes
 

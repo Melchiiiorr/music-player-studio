@@ -10,6 +10,9 @@
         <IsPackable>false</IsPackable>
         <!-- Windows media sessions (Spotify, Deezer, Apple Music, browsers...) are read through the
              WinRT GlobalSystemMediaTransportControlsSessionManager, which needs a Windows TFM. -->
+        <!-- The debug symbols ship with the plugin: keep the repository's address, so its owner's name, out. -->
+        <EnableSourceLink>false</EnableSourceLink>
+        <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
         <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
         <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
         <EnableWindowsTargeting>true</EnableWindowsTargeting>

@@ -10,7 +10,7 @@ de Windows.
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![Windows](https://img.shields.io/badge/Windows-10%201803%2B-0078d4)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
-![Version](https://img.shields.io/badge/version-1.8.1-informational)
+![Version](https://img.shields.io/badge/version-1.8.2-informational)
 
 > 🇬🇧 *A fully customizable now-playing widget for Macro Deck 3 on Windows, plus per-app audio output, in-app volume
 > and add-to-playlist widgets for Spotify (free, via Spicetify) and YouTube Music. UI in English and French.*
@@ -55,7 +55,7 @@ YouTube Music fonctionne avec l'appli **YouTube Music Desktop**, **Limusic** ou 
 
 ## 📦 Installation
 
-1. Télécharge **`Music Player Studio 1.8.1.macroDeckPlugin`** dans les [Releases](../../releases).
+1. Télécharge **`Music Player Studio 1.8.2.macroDeckPlugin`** dans les [Releases](../../releases).
 2. Macro Deck → **Intégrations → Installer depuis un fichier…** → choisis le fichier.
 3. Le paquet n'est pas signé par le Store : coche la case de consentement. Les mises à jour gardent les réglages
    de tes widgets.
@@ -70,7 +70,7 @@ YouTube Music fonctionne avec l'appli **YouTube Music Desktop**, **Limusic** ou 
 Prérequis : SDK .NET 10 et l'outil `macrodeck-plugin` (`dotnet tool install -g MacroDeck.Plugin.Cli`).
 
 ```bash
-dotnet test                                   # 322 tests
+dotnet test                                   # 328 tests
 cd src/MusicPlayerStudio
 macrodeck-plugin build --output ../../dist    # produit le .macroDeckPlugin
 macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus PNG

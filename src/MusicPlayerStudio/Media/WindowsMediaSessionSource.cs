@@ -16,19 +16,25 @@ namespace MusicPlayerStudio.Media;
 /// <para>
 /// Windows raises change events, but not every app raises them reliably, so they only wake a poll loop that
 /// also runs on a timer. Every read builds an immutable list of snapshots; <see cref="Changed" /> is raised only
-/// when that list differs from the previous one.
+/// when that list differs from the previous one. Nothing slow is waited for: covers load in the background
+/// (<see cref="ArtworkLoader" />), and an app slow to answer keeps its last track meanwhile
+/// (<see cref="PatientReader{T}" />).
 /// </para>
 /// </summary>
 [SupportedOSPlatform("windows10.0.19041.0")]
 internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDisposable
 {
-	private static readonly TimeSpan _activeInterval = TimeSpan.FromMilliseconds(1000);
-	private static readonly TimeSpan _idleInterval = TimeSpan.FromMilliseconds(2000);
+	private static readonly TimeSpan _activeInterval = TimeSpan.FromMilliseconds(400);
+	private static readonly TimeSpan _idleInterval = TimeSpan.FromMilliseconds(1000);
+
+	/// <summary>Just after a button press or a track change, when more is about to change.</summary>
+	private static readonly TimeSpan _busyInterval = TimeSpan.FromMilliseconds(100);
+	private static readonly TimeSpan _busyAfterCommand = TimeSpan.FromSeconds(3);
+	private static readonly TimeSpan _busyAfterTrack = TimeSpan.FromSeconds(1);
 	private static readonly TimeSpan _retryInterval = TimeSpan.FromSeconds(5);
-	private static readonly TimeSpan _wakeDebounce = TimeSpan.FromMilliseconds(80);
+	private static readonly TimeSpan _wakeDebounce = TimeSpan.FromMilliseconds(20);
 	private static readonly TimeSpan _callTimeout = TimeSpan.FromSeconds(3);
-	private static readonly TimeSpan _artworkRetryDelay = TimeSpan.FromSeconds(1.5);
-	private const int MaxArtworkAttempts = 4;
+	private static readonly TimeSpan _patience = TimeSpan.FromMilliseconds(150);
 
 	private readonly ILogger _logger;
 	private readonly TimeProvider _time;
@@ -39,7 +45,8 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true
 	});
 
-	private readonly Dictionary<string, ArtworkCacheEntry> _artwork = new(StringComparer.Ordinal);
+	private readonly ArtworkLoader _artwork;
+	private readonly PatientReader<GlobalSystemMediaTransportControlsSessionMediaProperties> _properties;
 	private readonly Dictionary<string, string> _appNames = new(StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<WinSession, SessionSubscription> _subscriptions = [];
 
@@ -49,11 +56,14 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 	private IReadOnlyList<MediaSessionSnapshot> _sessions = [];
 	private MediaSourceStatus _status = MediaSourceStatus.Starting;
 	private bool _disposed;
+	private DateTimeOffset _busyUntil;
 
 	public WindowsMediaSessionSource(ILogger logger, TimeProvider time)
 	{
 		_logger = logger.ForContext<WindowsMediaSessionSource>();
 		_time = time;
+		_artwork = new ArtworkLoader(time, Wake, _logger, _stopping.Token);
+		_properties = new PatientReader<GlobalSystemMediaTransportControlsSessionMediaProperties>(time, _patience, _callTimeout, Wake);
 	}
 
 	public event EventHandler? Changed;
@@ -183,7 +193,25 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		}
 		finally
 		{
+			StayBusy(_busyAfterCommand);
 			Wake();
+		}
+	}
+
+	private void StayBusy(TimeSpan duration)
+	{
+		lock (_gate)
+		{
+			var until = _time.GetUtcNow() + duration;
+			_busyUntil = until > _busyUntil ? until : _busyUntil;
+		}
+	}
+
+	private bool IsBusy()
+	{
+		lock (_gate)
+		{
+			return _time.GetUtcNow() < _busyUntil;
 		}
 	}
 
@@ -216,7 +244,7 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 				continue;
 			}
 
-			await DelayOrWakeAsync(anyPlaying ? _activeInterval : _idleInterval, cancellationToken).ConfigureAwait(false);
+			await DelayOrWakeAsync(IsBusy() ? _busyInterval : anyPlaying ? _activeInterval : _idleInterval, cancellationToken).ConfigureAwait(false);
 		}
 	}
 
@@ -310,11 +338,12 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 				occurrences.TryGetValue(appId, out var occurrence);
 				var key = occurrence == 0 ? appId : $"{appId}#{occurrence + 1}";
 
+				// Before the reading, so that a change during it is not missed.
+				Subscribe(session, key);
+				seen.Add(session);
 				var snapshot = await ReadSessionAsync(session, key, appId, cancellationToken).ConfigureAwait(false);
 
 				occurrences[appId] = occurrence + 1;
-				seen.Add(session);
-				Subscribe(session);
 				snapshots.Add(snapshot with
 				{
 					IsCurrent = current is not null
@@ -340,10 +369,8 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		}
 
 		var liveKeys = byKey.Keys.ToHashSet(StringComparer.Ordinal);
-		foreach (var staleKey in _artwork.Keys.Where(key => !liveKeys.Contains(key)).ToList())
-		{
-			_artwork.Remove(staleKey);
-		}
+		_artwork.Keep(liveKeys);
+		_properties.Keep(liveKeys);
 
 		lock (_gate)
 		{
@@ -382,14 +409,15 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		GlobalSystemMediaTransportControlsSessionMediaProperties? properties = null;
 		try
 		{
-			properties = await session.TryGetMediaPropertiesAsync()
-				.AsTask(cancellationToken)
-				.WaitAsync(_callTimeout, cancellationToken)
+			properties = await _properties.ReadAsync(key,
+					async () => await session.TryGetMediaPropertiesAsync().AsTask(_stopping.Token).ConfigureAwait(false),
+					cancellationToken)
 				.ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
 		{
 			_logger.Debug(exception, "Reading the media properties of {AppId} failed", appId);
+			properties = _properties.Last(key);
 		}
 
 		var title = Clean(properties?.Title);
@@ -403,10 +431,12 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		var status = MapStatus(playback?.PlaybackStatus);
 		var (position, duration, updatedAt) = ReadTimeline(timeline);
 
+		// Without the album, which some apps add a moment after the title: it is still the same track.
+		var thumbnail = properties?.Thumbnail;
 		var artwork = properties is null
-			? CachedArtwork(key)
-			: await ReadArtworkAsync(key, title, artist, album, properties.Thumbnail, cancellationToken)
-				.ConfigureAwait(false);
+			? _artwork.Current(key)
+			: _artwork.Get(key, title + '\u001f' + artist,
+				thumbnail is null ? null : token => WindowsArtworkReader.ReadAsync(thumbnail, token));
 
 		return new MediaSessionSnapshot
 		{
@@ -465,62 +495,6 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		return (position, length, updatedAt);
 	}
 
-	private ArtworkData? CachedArtwork(string key)
-	{
-		return _artwork.TryGetValue(key, out var entry) ? entry.Artwork : null;
-	}
-
-	private async Task<ArtworkData?> ReadArtworkAsync(
-		string key,
-		string title,
-		string artist,
-		string album,
-		Windows.Storage.Streams.IRandomAccessStreamReference? thumbnail,
-		CancellationToken cancellationToken)
-	{
-		var trackKey = string.Join('\u001f', title, artist, album);
-		var now = _time.GetUtcNow();
-
-		if (_artwork.TryGetValue(key, out var entry) && entry.TrackKey == trackKey)
-		{
-			// Apps often publish the title first and the cover a moment later, so an empty result is retried a
-			// few times for the same track before it is accepted as "no cover".
-			var settled = entry.Artwork is not null
-				|| entry.Attempts >= MaxArtworkAttempts
-				|| now - entry.LastAttempt < _artworkRetryDelay;
-			if (settled)
-			{
-				return entry.Artwork;
-			}
-		}
-		else
-		{
-			entry = new ArtworkCacheEntry(trackKey);
-			_artwork[key] = entry;
-		}
-
-		entry.Attempts++;
-		entry.LastAttempt = now;
-
-		if (thumbnail is null)
-		{
-			return entry.Artwork;
-		}
-
-		try
-		{
-			entry.Artwork = await WindowsArtworkReader.ReadAsync(thumbnail, cancellationToken)
-				.WaitAsync(_callTimeout, cancellationToken)
-				.ConfigureAwait(false);
-		}
-		catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
-		{
-			_logger.Debug(exception, "Reading the cover of {SessionKey} failed", key);
-		}
-
-		return entry.Artwork;
-	}
-
 	private string AppName(string appId)
 	{
 		if (_appNames.TryGetValue(appId, out var cached))
@@ -545,14 +519,19 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		return name;
 	}
 
-	private void Subscribe(WinSession session)
+	private void Subscribe(WinSession session, string key)
 	{
-		if (_subscriptions.ContainsKey(session))
+		if (_subscriptions.TryGetValue(session, out var existing))
 		{
+			existing.Key = key;
 			return;
 		}
 
-		var subscription = new SessionSubscription(Wake);
+		var subscription = new SessionSubscription(key, Wake, changed =>
+		{
+			_artwork.Notice(changed);
+			Wake();
+		});
 		subscription.Attach(session);
 		_subscriptions[session] = subscription;
 	}
@@ -560,9 +539,12 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 	private void SetState(MediaSourceStatus status, IReadOnlyList<MediaSessionSnapshot> sessions)
 	{
 		bool changed;
+		bool trackChanged;
 		lock (_gate)
 		{
 			changed = status != _status || !sessions.SequenceEqual(_sessions);
+			trackChanged = changed && sessions.Any(session => !_sessions.Any(known => known.Key == session.Key
+				&& known.Title == session.Title && known.Artist == session.Artist));
 			_status = status;
 			_sessions = sessions;
 		}
@@ -570,6 +552,11 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		if (!changed)
 		{
 			return;
+		}
+
+		if (trackChanged)
+		{
+			StayBusy(_busyAfterTrack);
 		}
 
 		try
@@ -633,22 +620,22 @@ internal sealed class WindowsMediaSessionSource : IMediaSessionSource, IAsyncDis
 		return string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
 	}
 
-	private sealed class ArtworkCacheEntry(string trackKey)
+	private sealed class SessionSubscription
 	{
-		public string TrackKey { get; } = trackKey;
+		private readonly TypedEventHandler<WinSession, MediaPropertiesChangedEventArgs> _media;
+		private readonly TypedEventHandler<WinSession, PlaybackInfoChangedEventArgs> _playback;
+		private readonly TypedEventHandler<WinSession, TimelinePropertiesChangedEventArgs> _timeline;
 
-		public ArtworkData? Artwork { get; set; }
+		public SessionSubscription(string key, Action wake, Action<string> mediaChanged)
+		{
+			Key = key;
+			_media = (_, _) => mediaChanged(Key);
+			_playback = (_, _) => wake();
+			_timeline = (_, _) => wake();
+		}
 
-		public int Attempts { get; set; }
-
-		public DateTimeOffset LastAttempt { get; set; }
-	}
-
-	private sealed class SessionSubscription(Action wake)
-	{
-		private readonly TypedEventHandler<WinSession, MediaPropertiesChangedEventArgs> _media = (_, _) => wake();
-		private readonly TypedEventHandler<WinSession, PlaybackInfoChangedEventArgs> _playback = (_, _) => wake();
-		private readonly TypedEventHandler<WinSession, TimelinePropertiesChangedEventArgs> _timeline = (_, _) => wake();
+		/// <summary>The session's key at the last read.</summary>
+		public string Key { get; set; }
 
 		public void Attach(WinSession session)
 		{
