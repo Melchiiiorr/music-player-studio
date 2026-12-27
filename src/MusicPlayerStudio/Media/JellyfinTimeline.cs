@@ -4,7 +4,7 @@ using Serilog;
 namespace MusicPlayerStudio.Media;
 
 /// <summary>
-/// The media sessions, with Jellyfin Desktop's playback position added. That app tells Windows its track but not where
+/// The media sessions, with Jellyfin Desktop's playback position added, and its series' or film's poster. That app tells Windows its track but not where
 /// it is in it; its server knows, and is asked while a widget is shown. Between two answers the position is worked out
 /// from the last one, so pausing and resuming show at once.
 /// </summary>
@@ -20,6 +20,10 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 	/// <summary>The server's position moves by whole seconds; closer than this, the running one is kept.</summary>
 	private static readonly TimeSpan _tolerance = TimeSpan.FromSeconds(1.5);
 
+	/// <summary>An app closes its session for a moment between two episodes; the poster outlives that.</summary>
+	private static readonly TimeSpan _keepPoster = TimeSpan.FromSeconds(10);
+	private static readonly TimeSpan _retryPoster = TimeSpan.FromMinutes(1);
+
 	private readonly IMediaSessionSource _inner;
 	private readonly MusicServices _services;
 	private readonly TimeProvider _time;
@@ -31,6 +35,10 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 	private IReadOnlyList<MediaSessionSnapshot> _sessions;
 	private Track? _track;
 	private Timeline? _timeline;
+	private ArtworkData? _poster;
+	private string? _posterPath;
+	private DateTimeOffset _posterRetry;
+	private DateTimeOffset _goneAt;
 	private int _quick;
 	private bool _asking;
 	private bool _disposed;
@@ -144,6 +152,7 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 			if (!_services.HasJellyfin)
 			{
 				_timeline = null;
+				ForgetPoster();
 			}
 
 			_quick = QuickAttempts;
@@ -165,6 +174,10 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 		if (track is null)
 		{
 			_timeline = null;
+			if (before is not null)
+			{
+				_goneAt = _time.GetUtcNow();
+			}
 		}
 		else if (news)
 		{
@@ -173,6 +186,10 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 			if (before is null)
 			{
 				_timeline = null;
+				if (now - _goneAt > _keepPoster)
+				{
+					ForgetPoster();
+				}
 			}
 			else if (before.Title != track.Title || before.Artist != track.Artist)
 			{
@@ -199,12 +216,19 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 	private void Merge()
 	{
 		var timeline = _timeline;
-		_sessions = timeline is null
+		var poster = _track is null ? null : _poster;
+		_sessions = timeline is null && poster is null
 			? _inner.Sessions
 			:
 			[
 				.. _inner.Sessions.Select(session => NeedsTimeline(session)
-					? session with { Position = timeline.Position, Duration = timeline.Duration, PositionUpdatedAt = timeline.At }
+					? session with
+					{
+						Position = timeline?.Position,
+						Duration = timeline?.Duration,
+						PositionUpdatedAt = timeline?.At ?? session.PositionUpdatedAt,
+						Artwork = poster ?? session.Artwork
+					}
 					: session)
 			];
 	}
@@ -256,6 +280,7 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 		}
 
 		var changed = false;
+		string? wanted = null;
 		lock (_gate)
 		{
 			_asking = false;
@@ -272,6 +297,16 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 			}
 
 			var before = _timeline;
+			var posterBefore = _poster;
+			if (playback is not null)
+			{
+				wanted = WantPoster(playback.Poster);
+			}
+			else if (!failed && _quick == 0)
+			{
+				ForgetPoster();
+			}
+
 			var agrees = playback is not null && playback.Paused == !asked.Playing;
 			if (failed)
 			{
@@ -295,7 +330,7 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 				_timeline = null;
 			}
 
-			if (_timeline != before)
+			if (_timeline != before || _poster != posterBefore)
 			{
 				Merge();
 				changed = true;
@@ -306,6 +341,67 @@ public sealed class JellyfinTimeline : IMediaSessionSource, IDisposable
 		{
 			Raise();
 		}
+
+		if (wanted is not null)
+		{
+			await LoadPosterAsync(wanted, token).ConfigureAwait(false);
+		}
+	}
+
+	private void ForgetPoster()
+	{
+		_poster = null;
+		_posterPath = null;
+	}
+
+	/// <summary>Returns the poster to load, if it is not the one shown. The previous one stays until then.</summary>
+	private string? WantPoster(string? path)
+	{
+		if (path is null)
+		{
+			ForgetPoster();
+			return null;
+		}
+
+		if (path == _posterPath && (_poster is not null || _time.GetUtcNow() < _posterRetry))
+		{
+			return null;
+		}
+
+		_posterPath = path;
+		_posterRetry = _time.GetUtcNow() + _retryPoster;
+		return path;
+	}
+
+	private async Task LoadPosterAsync(string path, CancellationToken token)
+	{
+		ArtworkData? poster = null;
+		try
+		{
+			poster = await PictureDecoder.DecodeAsync(await _services.GetJellyfinPictureAsync(path, token).ConfigureAwait(false), token)
+				.ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (token.IsCancellationRequested)
+		{
+			return;
+		}
+		catch (Exception exception)
+		{
+			_logger.Warning(exception, "The poster could not be loaded from Jellyfin");
+		}
+
+		lock (_gate)
+		{
+			if (_disposed || _posterPath != path || Equals(_poster, poster))
+			{
+				return;
+			}
+
+			_poster = poster;
+			Merge();
+		}
+
+		Raise();
 	}
 
 	private Timeline? Adopt(JellyfinPlayback? playback, bool playing)

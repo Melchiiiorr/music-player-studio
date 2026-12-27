@@ -118,6 +118,77 @@ public sealed class JellyfinTests
 	}
 
 	[Test]
+	public async Task An_episode_shows_its_series_poster_and_music_keeps_its_cover()
+	{
+		static string With(string title, string item)
+		{
+			return $$$"""[{"Id":"mine","UserId":"{{{User}}}","Client":"Jellyfin Desktop","PlayState":{"PositionTicks":10},"NowPlayingItem":{"Id":"i1","Name":"{{{title}}}","RunTimeTicks":2000000000,{{{item}}}}}]""";
+		}
+
+		var still = Sessions.Cover("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+		_http.On(HttpMethod.Get, Server + "/Items/s1/Images/Primary?maxHeight=640&quality=90&tag=t1", (_, _) =>
+			new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(SampleCover.ReadBundled()!) });
+		_sessions = With("E1", "\"Type\":\"Episode\",\"SeriesId\":\"s1\",\"SeriesPrimaryImageTag\":\"t1\"");
+		var source = new FakeMediaSessionSource();
+		source.Set(Desktop("E1") with { Artwork = still });
+		using var timeline = new JellyfinTimeline(source, await ServicesAsync(), _time, Log.Logger);
+		timeline.Changed += (_, _) => { };
+		ArtworkData? Shown() => timeline.Sessions.Single().Artwork;
+		await Pass(1);
+		var poster = Shown();
+		Assert.That(poster, Is.Not.Null.And.Not.EqualTo(still));
+
+		// The next episode, after the session closed for a moment: no flash of the still, no second download.
+		source.Set();
+		await Pass(1);
+		source.Set(Desktop("E2") with { Artwork = still });
+		Assert.That(Shown(), Is.EqualTo(poster));
+		_sessions = _sessions.Replace("E1", "E2", StringComparison.Ordinal);
+		await Pass(4);
+		Assert.That(Shown(), Is.EqualTo(poster));
+		Assert.That(_http.Seen(HttpMethod.Get, "/Images/"), Has.Count.EqualTo(1));
+
+		_sessions = With("Song", "\"Type\":\"Audio\"");
+		source.Set(Desktop("Song") with { Artwork = still });
+		await Pass(1);
+		Assert.That(Shown(), Is.EqualTo(still));
+
+		// A film whose poster cannot be loaded keeps what the app gives.
+		_sessions = With("Film", "\"Type\":\"Movie\",\"ImageTags\":{\"Primary\":\"gone\"}");
+		source.Set(Desktop("Film") with { Artwork = still });
+		await Pass(5);
+		Assert.That(Shown(), Is.EqualTo(still));
+		Assert.That(_http.Seen(HttpMethod.Get, "/Items/i1/Images/Primary"), Has.Count.EqualTo(1));
+	}
+
+	[Test]
+	public void A_poster_is_framed_whole_in_a_square()
+	{
+		const int width = 200;
+		const int height = 300;
+		var pixels = new byte[width * height * 4];
+		for (var y = 0; y < height; y++)
+		{
+			for (var x = 0; x < width; x++)
+			{
+				var at = ((y * width) + x) * 4;
+				(pixels[at], pixels[at + 1], pixels[at + 2]) = ((byte)(x % 256), (byte)(y % 256), 200);
+			}
+		}
+
+		var square = PosterFrame.Square(pixels, width, height);
+
+		Assert.That(square, Has.Length.EqualTo(height * height * 4));
+		int At(int x, int y, int channel) => square[(((y * height) + x) * 4) + channel];
+		Assert.That((At(50, 0, 0), At(50, 0, 1), At(50, 0, 2), At(50, 0, 3)), Is.EqualTo((0, 0, 200, 255)), "the poster's own corner");
+		Assert.That((At(249, 299, 0), At(249, 299, 1)), Is.EqualTo((199, 299 % 256)));
+		Assert.That(At(10, 150, 2), Is.EqualTo(100).Within(1), "darker behind");
+		Assert.That(PosterFrame.IsPoster(400, 600), Is.True);
+		Assert.That(PosterFrame.IsPoster(640, 640), Is.False);
+		Assert.That(PosterFrame.IsPoster(1280, 720), Is.False);
+	}
+
+	[Test]
 	public async Task A_track_the_server_never_names_ends_up_without_a_bar_rather_than_a_wrong_one()
 	{
 		_sessions = Playing("One", 30);

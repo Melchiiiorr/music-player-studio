@@ -208,6 +208,14 @@ public sealed class MusicServices
 			: null;
 	}
 
+	/// <summary>The bytes of a picture of the Jellyfin server.</summary>
+	public async Task<byte[]> GetJellyfinPictureAsync(string path, CancellationToken cancellationToken)
+	{
+		return Volatile.Read(ref _connected).Jellyfin is { } jellyfin
+			? await jellyfin.GetPictureAsync(path, cancellationToken).ConfigureAwait(false)
+			: throw new ServiceException(ServiceFailure.NotConnected, "Jellyfin is not connected.");
+	}
+
 	/// <summary>The in-app volume, cached for a moment so several widgets and the variable share one read.</summary>
 	public async Task<int?> GetVolumeAsync(MusicPlatform platform, CancellationToken cancellationToken, bool fresh = false)
 	{

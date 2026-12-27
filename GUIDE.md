@@ -1,4 +1,4 @@
-# Music Player Studio 1.9.1 — guide de configuration
+# Music Player Studio 1.9.2 — guide de configuration
 
 ## 1. Suivre deux ou trois plateformes
 
@@ -96,6 +96,8 @@ boutons, la sortie audio et le volume du mélangeur. Pour le reste, connecte ton
 
 Jellyfin Desktop ne donne pas la position de lecture à Windows : la barre de progression vient de ton serveur et ne
 s'affiche donc qu'une fois celui-ci connecté. Un déplacement dans le morceau peut mettre 3 secondes à apparaître.
+Pour un épisode ou un film, le widget montre l'affiche de la série ou du film, entière sur un fond flou, au lieu de la
+capture que l'appli donne à Windows (serveur connecté).
 Si rien ne s'affiche, vérifie que l'intégration média de Windows est activée dans ses réglages.
 
 ## 4. Volume de l'appli

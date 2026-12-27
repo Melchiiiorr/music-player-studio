@@ -8,7 +8,9 @@ namespace MusicPlayerStudio.Accounts;
 public sealed record JellyfinQuickConnect(string Server, string Code, string Secret);
 
 /// <summary>Where Jellyfin Desktop is in its track, as the server last heard.</summary>
-public sealed record JellyfinPlayback(TimeSpan Position, TimeSpan? Duration, bool Paused);
+/// <param name="Poster">The server path of the series' or film's poster; <c>null</c> for music, whose own cover the app
+/// already gives.</param>
+public sealed record JellyfinPlayback(TimeSpan Position, TimeSpan? Duration, bool Paused, string? Poster = null);
 
 public sealed record JellyfinLogin(string Token, string UserId, string UserName);
 
@@ -216,6 +218,28 @@ public sealed class JellyfinApi
 		return session is not null && SameTitle(session.Title, title) ? session.Playback : null;
 	}
 
+	/// <summary>A picture of the server, from a path such as <see cref="JellyfinPlayback.Poster" />.</summary>
+	public async Task<byte[]> GetPictureAsync(string path, CancellationToken cancellationToken)
+	{
+		using var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken).ConfigureAwait(false);
+		Ensure(response);
+		return await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>For an episode, the app shows Windows a still of it: its series' poster says better what is playing.</summary>
+	private static string? PosterOf(JsonElement item)
+	{
+		var (id, tag) = HttpJson.Text(item, "Type") switch
+		{
+			"Episode" => (HttpJson.Text(item, "SeriesId"), HttpJson.Text(item, "SeriesPrimaryImageTag")),
+			"Movie" => (HttpJson.Text(item, "Id"), HttpJson.Text(HttpJson.Child(item, "ImageTags"), "Primary")),
+			_ => (null, null)
+		};
+		return id is null || tag is null
+			? null
+			: "/Items/" + Uri.EscapeDataString(id) + "/Images/Primary?maxHeight=640&quality=90&tag=" + Uri.EscapeDataString(tag);
+	}
+
 	// ---- Playlists --------------------------------------------------------------------------------------------
 
 	/// <summary>The id of the track playing. The server hears of a new track a moment after Windows does, so it is
@@ -287,7 +311,7 @@ public sealed class JellyfinApi
 					HttpJson.Text(item, "Name") ?? string.Empty,
 					HttpJson.Number(state, "VolumeLevel"),
 					new JellyfinPlayback(Ticks(state, "PositionTicks") ?? TimeSpan.Zero, Ticks(item, "RunTimeTicks"),
-						HttpJson.Child(state, "IsPaused").ValueKind == JsonValueKind.True)));
+						HttpJson.Child(state, "IsPaused").ValueKind == JsonValueKind.True, PosterOf(item))));
 			})
 			.Where(entry => entry.Session.Id.Length > 0 && entry.Session.ItemId.Length > 0)
 			.OrderByDescending(entry => !string.IsNullOrWhiteSpace(title) && SameTitle(entry.Session.Title, title))

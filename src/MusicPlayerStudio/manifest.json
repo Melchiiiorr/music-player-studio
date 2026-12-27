@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "com.musicplayerstudio.music-player-studio",
   "name": "Music Player Studio",
-  "version": "1.9.1",
+  "version": "1.9.2",
   "description": "A fully customizable now-playing widget for any media app on Windows, plus per-app audio output, in-app volume (Spotify, YouTube Music, Jellyfin) and add-to-playlist widgets.",
   "icon": "Assets/icon.svg",
   "entrypoints": {

@@ -10,7 +10,7 @@ namespace MusicPlayerStudio.Media;
 /// Turns the thumbnail a media app hands Windows into a cover Macro Deck accepts: PNG, JPEG, GIF or WebP up to
 /// <see cref="KeepOriginalBytes" /> is kept as it is. Anything else, such as a bitmap or a heavy picture, is
 /// re-encoded as a JPEG (a PNG if that fails) of at most <see cref="MaxEdge" /> pixels, so a cover stays small
-/// in Macro Deck's per-plugin resource quota. Also measures the cover's average colour for the widget's tints.
+/// in Macro Deck's per-plugin resource quota. A poster is framed in a square (<see cref="PosterFrame" />). Also measures the cover's average colour for the widget's tints.
 /// </summary>
 [SupportedOSPlatform("windows10.0.19041.0")]
 internal static class WindowsArtworkReader
@@ -36,6 +36,12 @@ internal static class WindowsArtworkReader
 			original = await ReadAllAsync(stream, cancellationToken).ConfigureAwait(false);
 		}
 
+		return await DecodeAsync(original, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>The same for a picture file's bytes.</summary>
+	public static async Task<ArtworkData?> DecodeAsync(byte[] original, CancellationToken cancellationToken)
+	{
 		if (original.Length == 0)
 		{
 			return null;
@@ -50,6 +56,13 @@ internal static class WindowsArtworkReader
 			using var decodable = await ToStreamAsync(original, cancellationToken).ConfigureAwait(false);
 			var decoder = await BitmapDecoder.CreateAsync(decodable).AsTask(cancellationToken).ConfigureAwait(false);
 			averageColor = await AverageColorAsync(decoder, cancellationToken).ConfigureAwait(false);
+
+			if (PosterFrame.IsPoster(decoder.OrientedPixelWidth, decoder.OrientedPixelHeight)
+				&& decoder.OrientedPixelWidth == decoder.PixelWidth
+				&& await FramePosterAsync(decoder, cancellationToken).ConfigureAwait(false) is { } framed)
+			{
+				(content, mediaType) = (framed, "image/jpeg");
+			}
 
 			if (content is null)
 			{
@@ -120,6 +133,34 @@ internal static class WindowsArtworkReader
 		return ArtworkBytes.AverageColor(provider.DetachPixelData());
 	}
 
+	private static async Task<byte[]?> FramePosterAsync(BitmapDecoder decoder, CancellationToken cancellationToken)
+	{
+		var height = Math.Min(MaxEdge, decoder.PixelHeight);
+		var width = Math.Clamp((uint)Math.Round((double)decoder.PixelWidth * height / decoder.PixelHeight), 1u, height);
+		var transform = new BitmapTransform { ScaledWidth = width, ScaledHeight = height, InterpolationMode = BitmapInterpolationMode.Fant };
+		var provider = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, transform,
+				ExifOrientationMode.IgnoreExifOrientation, ColorManagementMode.DoNotColorManage)
+			.AsTask(cancellationToken)
+			.ConfigureAwait(false);
+		var square = PosterFrame.Square(provider.DetachPixelData(), (int)width, (int)height);
+
+		using var output = new InMemoryRandomAccessStream();
+		var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, output, JpegOptions())
+			.AsTask(cancellationToken)
+			.ConfigureAwait(false);
+		encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, height, height, 96, 96, square);
+		await encoder.FlushAsync().AsTask(cancellationToken).ConfigureAwait(false);
+		return await ReadOutputAsync(output, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static BitmapPropertySet JpegOptions()
+	{
+		return new BitmapPropertySet
+		{
+			["ImageQuality"] = new BitmapTypedValue(0.88, Windows.Foundation.PropertyType.Single)
+		};
+	}
+
 	/// <summary>A JPEG of at most <see cref="MaxEdge" /> pixels, or a PNG when the JPEG encoder refuses.</summary>
 	private static async Task<(byte[]? Content, string? MediaType)> ReencodeAsync(
 		BitmapDecoder decoder,
@@ -178,11 +219,7 @@ internal static class WindowsArtworkReader
 		BitmapEncoder encoder;
 		if (encoderId == BitmapEncoder.JpegEncoderId)
 		{
-			var options = new BitmapPropertySet
-			{
-				["ImageQuality"] = new BitmapTypedValue(0.88, Windows.Foundation.PropertyType.Single)
-			};
-			encoder = await BitmapEncoder.CreateAsync(encoderId, output, options)
+			encoder = await BitmapEncoder.CreateAsync(encoderId, output, JpegOptions())
 				.AsTask(cancellationToken)
 				.ConfigureAwait(false);
 		}
@@ -195,7 +232,11 @@ internal static class WindowsArtworkReader
 
 		encoder.SetSoftwareBitmap(bitmap);
 		await encoder.FlushAsync().AsTask(cancellationToken).ConfigureAwait(false);
+		return await ReadOutputAsync(output, cancellationToken).ConfigureAwait(false);
+	}
 
+	private static async Task<byte[]?> ReadOutputAsync(InMemoryRandomAccessStream output, CancellationToken cancellationToken)
+	{
 		var size = (uint)output.Size;
 		if (size == 0)
 		{
