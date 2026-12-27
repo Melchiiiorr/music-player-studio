@@ -22,6 +22,7 @@ public static class PluginServices
 				// TryAdd: a test harness supplies its own clock and media source first.
 				services.TryAddSingleton(TimeProvider.System);
 				services.TryAddSingleton<IMediaSessionSource>(MediaSessionSourceFactory.Create);
+				services.TryAddSingleton<JellyfinTimeline>();
 				services.TryAddSingleton<ArtworkPublisher>();
 				services.TryAddSingleton<IAudioRouting>(AudioRoutingFactory.Create);
 				services.TryAddSingleton<IMixerVolume>(provider =>

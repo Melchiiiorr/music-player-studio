@@ -7,6 +7,9 @@ namespace MusicPlayerStudio.Accounts;
 /// <summary>A sign-in waiting for its code to be accepted in Jellyfin.</summary>
 public sealed record JellyfinQuickConnect(string Server, string Code, string Secret);
 
+/// <summary>Where Jellyfin Desktop is in its track, as the server last heard.</summary>
+public sealed record JellyfinPlayback(TimeSpan Position, TimeSpan? Duration, bool Paused);
+
 public sealed record JellyfinLogin(string Token, string UserId, string UserName);
 
 /// <summary>
@@ -206,6 +209,13 @@ public sealed class JellyfinApi
 		}
 	}
 
+	/// <summary>Where the app is in <paramref name="title" />; <c>null</c> when the server does not name that track (yet).</summary>
+	public async Task<JellyfinPlayback?> GetPlaybackAsync(string title, CancellationToken cancellationToken)
+	{
+		var session = await FindSessionAsync(title, cancellationToken).ConfigureAwait(false);
+		return session is not null && SameTitle(session.Title, title) ? session.Playback : null;
+	}
+
 	// ---- Playlists --------------------------------------------------------------------------------------------
 
 	/// <summary>The id of the track playing. The server hears of a new track a moment after Windows does, so it is
@@ -271,10 +281,13 @@ public sealed class JellyfinApi
 			.Select(session =>
 			{
 				var item = HttpJson.Child(session, "NowPlayingItem");
+				var state = HttpJson.Child(session, "PlayState");
 				return (Device: HttpJson.Text(session, "DeviceName"), Session: new Session(
 					HttpJson.Text(session, "Id") ?? string.Empty, HttpJson.Text(item, "Id") ?? string.Empty,
 					HttpJson.Text(item, "Name") ?? string.Empty,
-					HttpJson.Number(HttpJson.Child(session, "PlayState"), "VolumeLevel")));
+					HttpJson.Number(state, "VolumeLevel"),
+					new JellyfinPlayback(Ticks(state, "PositionTicks") ?? TimeSpan.Zero, Ticks(item, "RunTimeTicks"),
+						HttpJson.Child(state, "IsPaused").ValueKind == JsonValueKind.True)));
 			})
 			.Where(entry => entry.Session.Id.Length > 0 && entry.Session.ItemId.Length > 0)
 			.OrderByDescending(entry => !string.IsNullOrWhiteSpace(title) && SameTitle(entry.Session.Title, title))
@@ -296,6 +309,12 @@ public sealed class JellyfinApi
 		return SameId(HttpJson.Text(session, "UserId"), _userId)
 			&& (client.Contains("Jellyfin Desktop", StringComparison.OrdinalIgnoreCase)
 				|| client.Contains("Jellyfin Media Player", StringComparison.OrdinalIgnoreCase));
+	}
+
+	private static TimeSpan? Ticks(JsonElement element, string name)
+	{
+		var value = HttpJson.Child(element, name);
+		return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var ticks) && ticks >= 0 ? TimeSpan.FromTicks(ticks) : null;
 	}
 
 	private static bool SameId(string? left, string right)
@@ -366,5 +385,5 @@ public sealed class JellyfinApi
 		throw new ServiceException(failure, "Jellyfin answered " + (int)response.StatusCode + ".");
 	}
 
-	private sealed record Session(string Id, string ItemId, string Title, int? Volume);
+	private sealed record Session(string Id, string ItemId, string Title, int? Volume, JellyfinPlayback Playback);
 }

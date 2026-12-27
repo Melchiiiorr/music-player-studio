@@ -47,6 +47,106 @@ public sealed class JellyfinTests
 		return $$$"""{"Id":"{{{id}}}","UserId":"{{{user}}}","Client":"{{{client}}}","DeviceName":"{{{device}}}","PlayState":{"VolumeLevel":{{{volume}}}},"NowPlayingItem":{"Id":"item-{{{title}}}","Name":"{{{title}}}"}}""";
 	}
 
+	private static string Playing(string title, double seconds, double length = 200, bool paused = false)
+	{
+		return $$$"""[{"Id":"mine","UserId":"{{{User}}}","Client":"Jellyfin Desktop","PlayState":{"PositionTicks":{{{(long)(seconds * 1e7)}}},"IsPaused":{{{(paused ? "true" : "false")}}}},"NowPlayingItem":{"Id":"i","Name":"{{{title}}}","RunTimeTicks":{{{(long)(length * 1e7)}}}}}]""";
+	}
+
+	private static MediaSessionSnapshot Desktop(string title, MediaPlaybackStatus status = MediaPlaybackStatus.Playing)
+	{
+		return Sessions.Spotify(title: title) with
+		{
+			Key = "Jellyfin Desktop.exe", AppId = "Jellyfin Desktop.exe", AppName = "Jellyfin", Status = status, Position = null, Duration = null
+		};
+	}
+
+	private double Shown(JellyfinTimeline timeline)
+	{
+		var session = timeline.Sessions.Single();
+		return (session.Position!.Value + (session.IsPlaying ? _time.GetUtcNow() - session.PositionUpdatedAt : TimeSpan.Zero)).TotalSeconds;
+	}
+
+	/// <summary>Lets the timers run without moving the clock by more than <paramref name="seconds" />.</summary>
+	private async Task Pass(double seconds)
+	{
+		for (var left = seconds; left > 0; left -= 0.1)
+		{
+			_time.Advance(TimeSpan.FromSeconds(0.1));
+			await Task.Delay(3);
+		}
+	}
+
+	[Test]
+	public async Task The_position_comes_from_the_server_and_follows_pauses_seeks_and_tracks()
+	{
+		_sessions = Playing("One", 30);
+		var source = new FakeMediaSessionSource();
+		source.Set(Desktop("One"));
+		using var timeline = new JellyfinTimeline(source, await ServicesAsync(), _time, Log.Logger);
+		await Pass(1);
+		Assert.That(_http.Seen(HttpMethod.Get, "/Sessions"), Is.Empty, "nothing is asked while no widget is shown");
+
+		timeline.Changed += (_, _) => { };
+		await Tiles.Until(() => { _time.Advance(TimeSpan.FromMilliseconds(1)); return timeline.Sessions.Single().Duration is not null; }, "the position");
+		Assert.That(timeline.Sessions.Single().Duration, Is.EqualTo(TimeSpan.FromSeconds(200)));
+		Assert.That(Shown(timeline), Is.EqualTo(30).Within(0.5));
+
+		// Paused: stands still at once, before the server knows.
+		_time.Advance(TimeSpan.FromSeconds(2));
+		source.Set(Desktop("One", MediaPlaybackStatus.Paused));
+		Assert.That(Shown(timeline), Is.EqualTo(32).Within(0.6));
+		_sessions = Playing("One", 32, paused: true);
+		await Pass(5);
+		Assert.That(Shown(timeline), Is.EqualTo(32).Within(0.6));
+
+		// Resumed, then moved in the app.
+		source.Set(Desktop("One"));
+		_sessions = Playing("One", 150);
+		await Pass(4);
+		Assert.That(Shown(timeline), Is.GreaterThan(149));
+
+		// Next track: from zero at once, with its own length as soon as the server knows it.
+		source.Set(Desktop("Two"));
+		Assert.That(Shown(timeline), Is.EqualTo(0).Within(0.1));
+		await Pass(0.5);
+		_sessions = Playing("Two", 1, length: 90);
+		await Pass(1);
+		Assert.That(timeline.Sessions.Single().Duration, Is.EqualTo(TimeSpan.FromSeconds(90)));
+
+		source.Set();
+		Assert.That(timeline.Sessions, Is.Empty);
+	}
+
+	[Test]
+	public async Task A_track_the_server_never_names_ends_up_without_a_bar_rather_than_a_wrong_one()
+	{
+		_sessions = Playing("One", 30);
+		var source = new FakeMediaSessionSource();
+		source.Set(Desktop("One"));
+		using var timeline = new JellyfinTimeline(source, await ServicesAsync(), _time, Log.Logger);
+		timeline.Changed += (_, _) => { };
+		await Tiles.Until(() => { _time.Advance(TimeSpan.FromMilliseconds(1)); return timeline.Sessions.Single().Duration is not null; }, "the position");
+
+		source.Set(Desktop("Two"));
+		await Pass(8);
+
+		Assert.That(timeline.Sessions.Single().Duration, Is.Null);
+	}
+
+	[Test]
+	public async Task Other_apps_keep_their_own_position()
+	{
+		var spotify = Sessions.Spotify();
+		var source = new FakeMediaSessionSource();
+		source.Set(spotify);
+		using var timeline = new JellyfinTimeline(source, await ServicesAsync(), _time, Log.Logger);
+		timeline.Changed += (_, _) => { };
+		await Pass(1);
+
+		Assert.That(timeline.Sessions.Single(), Is.EqualTo(spotify));
+		Assert.That(_http.Seen(HttpMethod.Get, "/Sessions"), Is.Empty);
+	}
+
 	private Task<MusicServices> ServicesAsync()
 	{
 		return Tiles.ServicesAsync(_http, _time, config =>

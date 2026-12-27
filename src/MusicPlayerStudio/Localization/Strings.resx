@@ -803,7 +803,7 @@
     <value>Connect Jellyfin</value>
   </data>
   <data name="Accounts.Jellyfin.Description" xml:space="preserve">
-    <value>For the volume inside Jellyfin Desktop, the exact track and your playlists. No password: you accept a code in Jellyfin.</value>
+    <value>For the progress bar, the volume inside Jellyfin Desktop, the exact track and your playlists. No password: you accept a code in Jellyfin.</value>
   </data>
   <data name="Accounts.Jellyfin.FindServer" xml:space="preserve">
     <value>Enter the address of your Jellyfin server: the one you open in a browser or gave to Jellyfin Desktop.</value>

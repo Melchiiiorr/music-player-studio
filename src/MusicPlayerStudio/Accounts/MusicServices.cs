@@ -200,6 +200,14 @@ public sealed class MusicServices
 		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
+	/// <summary>Where Jellyfin Desktop is in the track named <paramref name="title" />, or <c>null</c>.</summary>
+	public async Task<JellyfinPlayback?> GetJellyfinPlaybackAsync(string title, CancellationToken cancellationToken)
+	{
+		return Volatile.Read(ref _connected).Jellyfin is { } jellyfin
+			? await jellyfin.GetPlaybackAsync(title, cancellationToken).ConfigureAwait(false)
+			: null;
+	}
+
 	/// <summary>The in-app volume, cached for a moment so several widgets and the variable share one read.</summary>
 	public async Task<int?> GetVolumeAsync(MusicPlatform platform, CancellationToken cancellationToken, bool fresh = false)
 	{

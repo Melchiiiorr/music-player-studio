@@ -30,7 +30,7 @@ public sealed class PluginIntegration
 	: IPluginIntegration, IWidgetTypeProvider, IUiProvider, IConfigFlowProvider, IVariableProvider
 {
 	private readonly ILogger _logger;
-	private readonly IMediaSessionSource _source;
+	private readonly JellyfinTimeline _source;
 	private readonly ArtworkPublisher _artwork;
 	private readonly TimeProvider _time;
 	private readonly IAudioRouting _routing;
@@ -41,7 +41,7 @@ public sealed class PluginIntegration
 
 	public PluginIntegration(
 		ILogger logger,
-		IMediaSessionSource source,
+		JellyfinTimeline source,
 		ArtworkPublisher artwork,
 		TimeProvider time,
 		IAudioRouting routing,

@@ -10,7 +10,7 @@ de Windows.
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![Windows](https://img.shields.io/badge/Windows-10%201803%2B-0078d4)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
-![Version](https://img.shields.io/badge/version-1.9.0-informational)
+![Version](https://img.shields.io/badge/version-1.9.1-informational)
 
 > 🇬🇧 *A fully customizable now-playing widget for Macro Deck 3 on Windows, plus per-app audio output, in-app volume
 > and add-to-playlist widgets for Spotify (free, via Spicetify), YouTube Music and Jellyfin Desktop. UI in English and French.*
@@ -53,12 +53,12 @@ en un clic depuis l'assistant de comptes. Le volume interne et l'ajout aux playl
 YouTube Music fonctionne avec l'appli **YouTube Music Desktop**, **Limusic** ou **Pear Desktop** (volume) et un compte Google
 (playlists, via l'API YouTube Data gratuite).
 
-**Jellyfin Desktop** fonctionne avec ton serveur Jellyfin : volume interne, morceau exact et playlists. La connexion
+**Jellyfin Desktop** fonctionne avec ton serveur Jellyfin : barre de progression, volume interne, morceau exact et playlists. La connexion
 se fait avec un code (connexion rapide), sans donner de mot de passe.
 
 ## 📦 Installation
 
-1. Télécharge **`Music Player Studio 1.9.0.macroDeckPlugin`** dans les [Releases](../../releases).
+1. Télécharge **`Music Player Studio 1.9.1.macroDeckPlugin`** dans les [Releases](../../releases).
 2. Macro Deck → **Intégrations → Installer depuis un fichier…** → choisis le fichier.
 3. Le paquet n'est pas signé par le Store : coche la case de consentement. Les mises à jour gardent les réglages
    de tes widgets.
@@ -73,7 +73,7 @@ se fait avec un code (connexion rapide), sans donner de mot de passe.
 Prérequis : SDK .NET 10 et l'outil `macrodeck-plugin` (`dotnet tool install -g MacroDeck.Plugin.Cli`).
 
 ```bash
-dotnet test                                   # 347 tests
+dotnet test                                   # 350 tests
 cd src/MusicPlayerStudio
 macrodeck-plugin build --output ../../dist    # produit le .macroDeckPlugin
 macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus PNG

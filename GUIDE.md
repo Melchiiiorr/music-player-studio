@@ -1,4 +1,4 @@
-# Music Player Studio 1.9.0 — guide de configuration
+# Music Player Studio 1.9.1 — guide de configuration
 
 ## 1. Suivre deux ou trois plateformes
 
@@ -84,7 +84,7 @@ YouTube Music n'a pas d'API de volume : il faut l'une de ces applis de bureau.
 Ces deux applis ne donnent leur état que toutes les 5 secondes : un volume changé dans l'appli elle-même met jusqu'à
 5 secondes à apparaître sur le widget.
 
-### Jellyfin Desktop — volume interne, morceau exact et playlists
+### Jellyfin Desktop — barre de progression, volume interne, morceau exact et playlists
 
 Sans rien connecter, les widgets affichent déjà le titre, l'artiste et la pochette de Jellyfin Desktop, avec les
 boutons, la sortie audio et le volume du mélangeur. Pour le reste, connecte ton serveur :
@@ -94,7 +94,8 @@ boutons, la sortie audio et le volume du mélangeur. Pour le reste, connecte ton
    **Connexion rapide**, saisis le code, puis clique **Continuer** dans l'assistant.
 3. Si la connexion rapide est désactivée, active-la dans *Tableau de bord › Général* du serveur.
 
-Jellyfin Desktop ne donne pas la position de lecture à Windows : la barre de progression ne s'affiche pas avec elle.
+Jellyfin Desktop ne donne pas la position de lecture à Windows : la barre de progression vient de ton serveur et ne
+s'affiche donc qu'une fois celui-ci connecté. Un déplacement dans le morceau peut mettre 3 secondes à apparaître.
 Si rien ne s'affiche, vérifie que l'intégration média de Windows est activée dans ses réglages.
 
 ## 4. Volume de l'appli
