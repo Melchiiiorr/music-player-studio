@@ -220,19 +220,19 @@ internal static class Tiles
 
 	public static Guid AddSpotify(FakeIntegrationConfig config, DateTimeOffset now, string access = "access-1")
 	{
-		var id = config.AddEntry("Spotify (Mel)");
+		var id = config.AddEntry("Spotify (Sam)");
 		config.SeedString(id, AccountKeys.Service, AccountServices.Spotify);
 		config.SeedString(id, AccountKeys.ClientId, "client-id");
 		config.SeedSecret(id, AccountKeys.AccessToken, access);
 		config.SeedSecret(id, AccountKeys.RefreshToken, "refresh-1");
 		config.SeedString(id, AccountKeys.ExpiresAt, now.AddHours(1).ToString("o", System.Globalization.CultureInfo.InvariantCulture));
-		config.SeedString(id, AccountKeys.UserId, "mel");
+		config.SeedString(id, AccountKeys.UserId, "sam");
 		return id;
 	}
 
 	public static Guid AddGoogle(FakeIntegrationConfig config, DateTimeOffset now)
 	{
-		var id = config.AddEntry("YouTube Music (Mel)");
+		var id = config.AddEntry("YouTube Music (Sam)");
 		config.SeedString(id, AccountKeys.Service, AccountServices.Google);
 		config.SeedString(id, AccountKeys.ClientId, "google-client");
 		config.SeedSecret(id, AccountKeys.ClientSecret, "google-secret");

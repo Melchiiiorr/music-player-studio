@@ -104,6 +104,7 @@ public static class TileTexts
 		{
 			MusicPlatform.Spotify => TileColors.Spotify,
 			MusicPlatform.YouTubeMusic => TileColors.YouTubeMusic,
+			MusicPlatform.Jellyfin => TileColors.Jellyfin,
 			_ => TileColors.Output
 		};
 	}

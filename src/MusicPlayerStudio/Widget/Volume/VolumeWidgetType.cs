@@ -38,20 +38,27 @@ public sealed record VolumeOptions
 	/// <summary>Where YouTube Music's volume goes: <see cref="VolumeModes" />.</summary>
 	public string YouTubeMode { get; init; } = VolumeModes.Auto;
 
+	/// <summary>Where Jellyfin's volume goes: <see cref="VolumeModes" />.</summary>
+	public string JellyfinMode { get; init; } = VolumeModes.Auto;
+
 	/// <summary>The slider's colour while Spotify plays; <c>null</c> follows the accent.</summary>
 	public string? SpotifyColor { get; init; }
 
 	/// <summary>The slider's colour while YouTube Music plays; <c>null</c> follows the accent.</summary>
 	public string? YouTubeColor { get; init; }
 
+	/// <summary>The slider's colour while Jellyfin plays; <c>null</c> follows the accent.</summary>
+	public string? JellyfinColor { get; init; }
+
 	/// <summary>The slider's colour for an app: its platform's colour if chosen, else the accent if chosen, else
-	/// the platform's own green or red.</summary>
+	/// the platform's own colour.</summary>
 	public string SliderColor(MusicPlatform platform)
 	{
 		var chosen = platform switch
 		{
 			MusicPlatform.Spotify => SpotifyColor,
 			MusicPlatform.YouTubeMusic => YouTubeColor,
+			MusicPlatform.Jellyfin => JellyfinColor,
 			_ => null
 		};
 		return ColorMath.Opaque(chosen ?? Tile.AccentColor ?? Tiles.TileTexts.AccentOf(platform));
@@ -64,6 +71,7 @@ public sealed record VolumeOptions
 		{
 			MusicPlatform.Spotify => SpotifyMode,
 			MusicPlatform.YouTubeMusic => YouTubeMode,
+			MusicPlatform.Jellyfin => JellyfinMode,
 			_ => VolumeModes.Mixer
 		};
 	}
@@ -80,7 +88,9 @@ public sealed record VolumeOptions
 			SpotifyMode = WidgetOptions.OneOf(WidgetOptions.ReadString(data, TileKeys.SpotifyVolume), VolumeModes.All, VolumeModes.Auto),
 			SpotifyColor = ColorMath.Normalize(WidgetOptions.ReadString(data, TileKeys.SpotifyColor)),
 			YouTubeColor = ColorMath.Normalize(WidgetOptions.ReadString(data, TileKeys.YouTubeColor)),
-			YouTubeMode = WidgetOptions.OneOf(WidgetOptions.ReadString(data, TileKeys.YouTubeVolume), VolumeModes.All, VolumeModes.Auto)
+			YouTubeMode = WidgetOptions.OneOf(WidgetOptions.ReadString(data, TileKeys.YouTubeVolume), VolumeModes.All, VolumeModes.Auto),
+			JellyfinMode = WidgetOptions.OneOf(WidgetOptions.ReadString(data, TileKeys.JellyfinVolume), VolumeModes.All, VolumeModes.Auto),
+			JellyfinColor = ColorMath.Normalize(WidgetOptions.ReadString(data, TileKeys.JellyfinColor))
 		};
 	}
 }
@@ -97,7 +107,7 @@ public static class VolumeWidgetType
 		Strings.Volume.Description(),
 		DefaultData: BuildDefaultData(),
 		DataSchema: TileOptions.Schema([TileKeys.Orientation, TileKeys.SpotifyVolume, TileKeys.YouTubeVolume, TileKeys.SpotifyColor,
-			TileKeys.YouTubeColor], [TileKeys.Step],
+			TileKeys.YouTubeColor, TileKeys.JellyfinVolume, TileKeys.JellyfinColor], [TileKeys.Step],
 			[TileKeys.ShowPercent], []),
 		HasConfiguration: true)
 	{
@@ -124,6 +134,7 @@ public static class VolumeWidgetType
 		data[TileKeys.Step] = defaults.Step;
 		data[TileKeys.SpotifyVolume] = defaults.SpotifyMode;
 		data[TileKeys.YouTubeVolume] = defaults.YouTubeMode;
+		data[TileKeys.JellyfinVolume] = defaults.JellyfinMode;
 		return data.ToJsonString();
 	}
 
@@ -153,6 +164,7 @@ public static class VolumeWidgetType
 			new UiProse { Key = "modeHint", Text = Strings.Volume.Config.ModeHint() },
 			Mode(TileKeys.SpotifyVolume, Strings.Volume.Config.Spotify(), options.SpotifyMode),
 			Mode(TileKeys.YouTubeVolume, Strings.Volume.Config.YouTube(), options.YouTubeMode),
+			Mode(TileKeys.JellyfinVolume, Strings.Volume.Config.Jellyfin(), options.JellyfinMode),
 			new UiHeading { Key = "sliderHeading", Text = Strings.Volume.Config.Heading() },
 			new UiChoiceInput
 			{
@@ -181,7 +193,8 @@ public static class VolumeWidgetType
 				ShowSlider = true
 			},
 			PlayerConfigSession.Color(TileKeys.SpotifyColor, Strings.Volume.Config.SpotifyColor(), options.SpotifyColor),
-			PlayerConfigSession.Color(TileKeys.YouTubeColor, Strings.Volume.Config.YouTubeColor(), options.YouTubeColor)
+			PlayerConfigSession.Color(TileKeys.YouTubeColor, Strings.Volume.Config.YouTubeColor(), options.YouTubeColor),
+			PlayerConfigSession.Color(TileKeys.JellyfinColor, Strings.Volume.Config.JellyfinColor(), options.JellyfinColor)
 		];
 	}
 }

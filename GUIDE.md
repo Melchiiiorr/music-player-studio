@@ -1,4 +1,4 @@
-# Music Player Studio 1.8.2 — guide de configuration
+# Music Player Studio 1.9.0 — guide de configuration
 
 ## 1. Suivre deux ou trois plateformes
 
@@ -84,15 +84,28 @@ YouTube Music n'a pas d'API de volume : il faut l'une de ces applis de bureau.
 Ces deux applis ne donnent leur état que toutes les 5 secondes : un volume changé dans l'appli elle-même met jusqu'à
 5 secondes à apparaître sur le widget.
 
+### Jellyfin Desktop — volume interne, morceau exact et playlists
+
+Sans rien connecter, les widgets affichent déjà le titre, l'artiste et la pochette de Jellyfin Desktop, avec les
+boutons, la sortie audio et le volume du mélangeur. Pour le reste, connecte ton serveur :
+
+1. Assistant › **Jellyfin Desktop** › saisis l'adresse de ton serveur (par exemple `http://192.168.1.10:8096`).
+2. L'assistant affiche un code. Dans Jellyfin, avec **le même compte que dans Jellyfin Desktop** : ton profil ›
+   **Connexion rapide**, saisis le code, puis clique **Continuer** dans l'assistant.
+3. Si la connexion rapide est désactivée, active-la dans *Tableau de bord › Général* du serveur.
+
+Jellyfin Desktop ne donne pas la position de lecture à Windows : la barre de progression ne s'affiche pas avec elle.
+Si rien ne s'affiche, vérifie que l'intégration média de Windows est activée dans ses réglages.
+
 ## 4. Volume de l'appli
 
-Le curseur règle le volume **de l'appli**, jamais celui du PC. Pour Spotify et pour YouTube Music, choisis dans les
+Le curseur règle le volume **de l'appli**, jamais celui du PC. Pour Spotify, YouTube Music et Jellyfin, choisis dans les
 réglages du widget (« Ce que le curseur règle ») :
 
 | Choix | Ce qui bouge | Compte |
 |---|---|---|
 | **Mélangeur** | le curseur de l'appli dans le mélangeur de volume de Windows | aucun |
-| **Dans l'appli** | le volume interne de l'appli (sa propre barre de volume) | Spotify Premium, ou YouTube Music Desktop / Limusic / Pear Desktop connecté |
+| **Dans l'appli** | le volume interne de l'appli (sa propre barre de volume) | Spotify Premium, ou YouTube Music Desktop / Limusic / Pear Desktop / Jellyfin connecté |
 | **Auto** (défaut) | dans l'appli si elle est connectée, sinon le mélangeur | — |
 
 Sans Spotify Premium : mets Spotify sur **Mélangeur** (ou laisse Auto). Avec YouTube Music Desktop connecté :
@@ -100,17 +113,18 @@ Sans Spotify Premium : mets Spotify sur **Mélangeur** (ou laisse Auto). Avec Yo
 mélangeur. L'icône du widget l'indique : curseurs = mélangeur, haut-parleur = dans l'appli.
 
 - Sens automatique (vertical sur un widget haut), horizontal ou vertical ; pas de 1 à 25 %.
-- Couleur du curseur au choix pour Spotify et pour YouTube Music (sinon la couleur d'accent, sinon vert / rouge).
+- Couleur du curseur au choix pour Spotify, YouTube Music et Jellyfin (sinon la couleur d'accent, sinon vert / rouge / violet).
 - Variable **`music_player_studio_volume`** (0–100, modifiable) : lie-la au widget *Curseur* de Macro Deck, à un
   bouton ou à un script. Elle suit l'appli qui joue (Auto : dans l'appli si connectée, sinon le mélangeur).
 
 ## 5. Ajouter à une playlist
 
 Un appui note le titre en cours et affiche, **dans le widget lui-même**, la liste de tes playlists sur la plateforme
-qui le joue (Spotify ou YouTube Music) ; les flèches ↑ ↓ en haut de la liste (ou un glissé) la font défiler, touche une
+qui le joue (Spotify, YouTube Music ou Jellyfin) ; les flèches ↑ ↓ en haut de la liste (ou un glissé) la font défiler, touche une
 playlist pour y ajouter le titre. La croix, ou 5 s sans toucher,
 referment la liste. Si le service ne répond pas, la liste le dit au bout de 15 s au lieu de charger sans fin. Le widget affiche « Ajouté ! » et le nom de la playlist.
-Seules les playlists que tu peux modifier apparaissent (les tiennes et les collaboratives).
+Seules les playlists que tu peux modifier apparaissent (les tiennes et les collaboratives). Avec Jellyfin,
+une playlist partagée en lecture seule apparaît aussi, mais refuse l'ajout.
 
 ## 6. Icônes et couleurs
 

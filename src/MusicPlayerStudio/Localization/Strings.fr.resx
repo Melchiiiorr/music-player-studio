@@ -251,7 +251,7 @@
     <value>Connecter un compte de musique</value>
   </data>
   <data name="Accounts.ServiceDescription" xml:space="preserve">
-    <value>Les widgets Volume et Playlist parlent à tes services de musique. Connecte un service à la fois ; recommence pour le suivant. Spotify : volume interne et playlists (Premium). YouTube Music : un compte Google pour les playlists, et l'appli de bureau pour le volume interne et le morceau exact.</value>
+    <value>Les widgets Volume et Playlist parlent à tes services de musique. Connecte un service à la fois ; recommence pour le suivant. Spotify : volume interne et playlists (Premium). YouTube Music : un compte Google pour les playlists, et l'appli de bureau pour le volume interne et le morceau exact. Jellyfin : tout passe par ton serveur.</value>
   </data>
   <data name="Accounts.ServiceLabel" xml:space="preserve">
     <value>Service</value>
@@ -539,7 +539,7 @@
     <value>Volume de l'appli</value>
   </data>
   <data name="Volume.Description" xml:space="preserve">
-    <value>Un curseur pour le volume de l'appli de musique : son curseur dans le mélangeur de volume de Windows, ou le volume interne de Spotify / YouTube Music. Jamais celui du PC.</value>
+    <value>Un curseur pour le volume de l'appli de musique : son curseur dans le mélangeur de volume de Windows, ou le volume interne de Spotify / YouTube Music / Jellyfin. Jamais celui du PC.</value>
   </data>
   <data name="Volume.Title" xml:space="preserve">
     <value>Volume</value>
@@ -572,7 +572,7 @@
     <value>Ajouter à une playlist</value>
   </data>
   <data name="Playlist.Description" xml:space="preserve">
-    <value>Ajoute le titre en cours à une de tes playlists sur la plateforme qui le joue : Spotify ou YouTube Music.</value>
+    <value>Ajoute le titre en cours à une de tes playlists sur la plateforme qui le joue : Spotify, YouTube Music ou Jellyfin.</value>
   </data>
   <data name="Playlist.Add" xml:space="preserve">
     <value>Ajouter à une playlist</value>
@@ -584,7 +584,7 @@
     <value>Ajouté !</value>
   </data>
   <data name="Playlist.Unsupported" xml:space="preserve">
-    <value>Seulement pour Spotify et YouTube Music ({app} joue en ce moment)</value>
+    <value>Seulement pour Spotify, YouTube Music et Jellyfin ({app} joue en ce moment)</value>
   </data>
   <data name="Playlist.Picker.Title" xml:space="preserve">
     <value>Ajouter à…</value>
@@ -599,7 +599,7 @@
     <value>Playlists</value>
   </data>
   <data name="Playlist.Config.Hint" xml:space="preserve">
-    <value>Un appui liste les playlists du compte qui correspond à l'appli en cours. Connecte Spotify ou ton compte YouTube (Google) dans Intégrations › Music Player Studio.</value>
+    <value>Un appui liste les playlists du compte qui correspond à l'appli en cours. Connecte Spotify, ton compte YouTube (Google) ou Jellyfin dans Intégrations › Music Player Studio.</value>
   </data>
   <data name="Playlist.Config.ShowTrack" xml:space="preserve">
     <value>Afficher le titre en cours</value>
@@ -608,7 +608,7 @@
     <value>Volume de l'appli de musique</value>
   </data>
   <data name="Variable.Volume.Description" xml:space="preserve">
-    <value>Le volume de l'appli de musique en cours, de 0 à 100 : interne à Spotify / YouTube Music si connecté, sinon son curseur dans le mélangeur de volume. Modifiable : lie-le à un curseur pour le régler.</value>
+    <value>Le volume de l'appli de musique en cours, de 0 à 100 : interne à Spotify / YouTube Music / Jellyfin si connecté, sinon son curseur dans le mélangeur de volume. Modifiable : lie-le à un curseur pour le régler.</value>
   </data>
   <data name="Variable.Volume.Invalid" xml:space="preserve">
     <value>Le volume doit être un nombre entre 0 et 100.</value>
@@ -632,7 +632,7 @@
     <value>Ce que le curseur règle</value>
   </data>
   <data name="Volume.Config.ModeHint" xml:space="preserve">
-    <value>Mélangeur : le curseur de l'appli dans le mélangeur de volume de Windows, sans compte. Dans l'appli : le volume interne de l'appli (Spotify Premium, ou YouTube Music Desktop / Limusic / Pear Desktop connecté). Automatique : dans l'appli si elle est connectée, sinon le mélangeur. Les autres applis utilisent toujours le mélangeur.</value>
+    <value>Mélangeur : le curseur de l'appli dans le mélangeur de volume de Windows, sans compte. Dans l'appli : le volume interne de l'appli (Spotify Premium, ou YouTube Music Desktop / Limusic / Pear Desktop / Jellyfin connecté). Automatique : dans l'appli si elle est connectée, sinon le mélangeur. Les autres applis utilisent toujours le mélangeur.</value>
   </data>
   <data name="Volume.Config.Spotify" xml:space="preserve">
     <value>Spotify</value>
@@ -795,5 +795,56 @@
   </data>
   <data name="Output.Config.PictureLabel" xml:space="preserve">
     <value>{output} — image perso</value>
+  </data>
+  <data name="Accounts.Services.Jellyfin" xml:space="preserve">
+    <value>Jellyfin Desktop (volume et playlists)</value>
+  </data>
+  <data name="Accounts.Jellyfin.Title" xml:space="preserve">
+    <value>Connecter Jellyfin</value>
+  </data>
+  <data name="Accounts.Jellyfin.Description" xml:space="preserve">
+    <value>Pour le volume dans Jellyfin Desktop, le morceau exact et tes playlists. Pas de mot de passe : tu acceptes un code dans Jellyfin.</value>
+  </data>
+  <data name="Accounts.Jellyfin.FindServer" xml:space="preserve">
+    <value>Saisis l'adresse de ton serveur Jellyfin : celle que tu ouvres dans un navigateur ou que tu as donnée à Jellyfin Desktop.</value>
+  </data>
+  <data name="Accounts.Jellyfin.Server" xml:space="preserve">
+    <value>Adresse du serveur</value>
+  </data>
+  <data name="Accounts.Jellyfin.EnterServer" xml:space="preserve">
+    <value>Saisis l'adresse du serveur, par exemple http://192.168.1.10:8096.</value>
+  </data>
+  <data name="Accounts.Jellyfin.Unreachable" xml:space="preserve">
+    <value>Aucun serveur Jellyfin ne répond à {server}. Vérifie l'adresse et que le serveur est allumé.</value>
+  </data>
+  <data name="Accounts.Jellyfin.QuickConnectOff" xml:space="preserve">
+    <value>La connexion rapide est désactivée sur ce serveur. Active-la dans Tableau de bord › Général, puis réessaie.</value>
+  </data>
+  <data name="Accounts.Jellyfin.CodeTitle" xml:space="preserve">
+    <value>Accepte le code dans Jellyfin</value>
+  </data>
+  <data name="Accounts.Jellyfin.CodeDescription" xml:space="preserve">
+    <value>Utilise le même compte que dans Jellyfin Desktop.</value>
+  </data>
+  <data name="Accounts.Jellyfin.EnterCode" xml:space="preserve">
+    <value>Dans Jellyfin, ouvre ton profil › Connexion rapide, saisis ce code, puis continue ici.</value>
+  </data>
+  <data name="Accounts.Jellyfin.StillWaiting" xml:space="preserve">
+    <value>Le code n'est pas encore accepté. Saisis-le dans Jellyfin, puis continue.</value>
+  </data>
+  <data name="Accounts.Jellyfin.Expired" xml:space="preserve">
+    <value>Le code n'est plus valable. Continue pour en avoir un nouveau.</value>
+  </data>
+  <data name="Service.Connect.Jellyfin" xml:space="preserve">
+    <value>Connecte Jellyfin dans Intégrations › Music Player Studio</value>
+  </data>
+  <data name="Service.JellyfinIdle" xml:space="preserve">
+    <value>Jellyfin Desktop ne lit rien avec le compte connecté.</value>
+  </data>
+  <data name="Volume.Config.Jellyfin" xml:space="preserve">
+    <value>Jellyfin</value>
+  </data>
+  <data name="Volume.Config.JellyfinColor" xml:space="preserve">
+    <value>Couleur du curseur pour Jellyfin</value>
   </data>
 </root>

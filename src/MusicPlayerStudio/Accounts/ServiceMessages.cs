@@ -14,7 +14,12 @@ public static class ServiceMessages
 {
 	public static string ServiceName(MusicPlatform platform)
 	{
-		return platform == MusicPlatform.Spotify ? "Spotify" : "YouTube Music";
+		return platform switch
+		{
+			MusicPlatform.Spotify => "Spotify",
+			MusicPlatform.Jellyfin => "Jellyfin",
+			_ => "YouTube Music"
+		};
 	}
 
 	public static LocalizedText For(ServiceFailure failure, MusicPlatform platform, ServicePurpose purpose)
@@ -25,6 +30,7 @@ public static class ServiceMessages
 			ServiceFailure.NotConnected => Connect(platform, purpose),
 			ServiceFailure.Unauthorized => Strings.Service.Unauthorized(service),
 			ServiceFailure.PremiumRequired => Strings.Service.PremiumRequired(),
+			ServiceFailure.NoActiveDevice when platform == MusicPlatform.Jellyfin => Strings.Service.JellyfinIdle(),
 			ServiceFailure.NoActiveDevice => Strings.Service.NoActiveDevice(),
 			ServiceFailure.TrackNotFound => Strings.Service.TrackNotFound(service),
 			ServiceFailure.QuotaExceeded => Strings.Service.QuotaExceeded(),
@@ -40,6 +46,7 @@ public static class ServiceMessages
 		{
 			(MusicPlatform.Spotify, _) => Strings.Service.Connect.Spotify(),
 			(MusicPlatform.YouTubeMusic, ServicePurpose.Volume) => Strings.Service.Connect.YouTubeApp(),
+			(MusicPlatform.Jellyfin, _) => Strings.Service.Connect.Jellyfin(),
 			_ => Strings.Service.Connect.Google()
 		};
 	}

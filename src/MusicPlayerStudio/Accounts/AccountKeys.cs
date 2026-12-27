@@ -14,6 +14,8 @@ public static class AccountKeys
 	public const string Host = "host";
 	public const string Port = "port";
 	public const string Token = "token";
+	public const string Server = "server";
+	public const string DeviceId = "deviceId";
 }
 
 /// <summary>What a stored entry connects.</summary>
@@ -37,7 +39,10 @@ public static class AccountServices
 	/// through its Companion Server: same as Pear.</summary>
 	public const string YtmDesktop = "ytmdesktop";
 
-	public static readonly IReadOnlyList<string> All = [Spotify, Google, Pear, YtmDesktop];
+	/// <summary>A Jellyfin server: Jellyfin Desktop's in-app volume, the exact track, and playlists.</summary>
+	public const string Jellyfin = "jellyfin";
+
+	public static readonly IReadOnlyList<string> All = [Spotify, Google, Pear, YtmDesktop, Jellyfin];
 }
 
 /// <summary>A playlist the current track can be added to.</summary>

@@ -43,6 +43,7 @@ public static class TileColors
 	public const string Neutral = "#8b8b96";
 	public const string Spotify = "#1ed760";
 	public const string YouTubeMusic = "#ff3355";
+	public const string Jellyfin = "#aa5cc3";
 	public const string Output = "#5b9dff";
 	public const string Success = "#3ddc84";
 	public const string Warning = "#ffb020";

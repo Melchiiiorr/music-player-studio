@@ -151,7 +151,7 @@ public sealed class AccountsConfigFlowTests
 		using var http = new FakeHttp()
 			.On(HttpMethod.Post, SpotifyApi.TokenEndpoint, HttpStatusCode.OK,
 				"""{"access_token":"a1","refresh_token":"r1","expires_in":3600}""")
-			.On(HttpMethod.Get, SpotifyApi.ApiBase + "me", HttpStatusCode.OK, """{"id":"mel","display_name":"Mel"}""");
+			.On(HttpMethod.Get, SpotifyApi.ApiBase + "me", HttpStatusCode.OK, """{"id":"sam","display_name":"Sam"}""");
 		var flow = Create(http, out _);
 		var context = new FlowContext();
 		await flow.StartAsync(context, CancellationToken.None);
@@ -173,10 +173,10 @@ public sealed class AccountsConfigFlowTests
 		var done = await flow.SubmitAsync(external.ResumeStepId!, new Dictionary<string, object?>(), context, CancellationToken.None);
 
 		Assert.That(done.Kind, Is.EqualTo(ConfigFlowResultKind.Complete));
-		Assert.That(done.EntryTitle, Is.EqualTo("Spotify (Mel)"));
+		Assert.That(done.EntryTitle, Is.EqualTo("Spotify (Sam)"));
 		Assert.That(done.Values![AccountKeys.RefreshToken].Value, Is.EqualTo("r1"));
 		Assert.That(done.Values[AccountKeys.RefreshToken].IsSecret, Is.True);
-		Assert.That(done.Values[AccountKeys.UserId].Value, Is.EqualTo("mel"));
+		Assert.That(done.Values[AccountKeys.UserId].Value, Is.EqualTo("sam"));
 		var exchange = http.Seen(HttpMethod.Post, "api/token").Single().Body;
 		Assert.That(exchange, Does.Contain("code=the-code").And.Contain("code_verifier=").And.Contain("client_id=my-client"));
 	}

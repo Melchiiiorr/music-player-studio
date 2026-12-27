@@ -11,18 +11,25 @@ public enum MusicPlatform
 {
 	None,
 	Spotify,
-	YouTubeMusic
+	YouTubeMusic,
+	Jellyfin
 }
 
 public static class MusicPlatforms
 {
-	/// <summary>The service a media app is, from its id and name: the Spotify app, or a YouTube Music app.</summary>
+	/// <summary>The service a media app is, from its id and name: the Spotify app, a YouTube Music app, or
+	/// Jellyfin's.</summary>
 	public static MusicPlatform Of(string? appId, string? appName)
 	{
 		var name = (appName ?? string.Empty) + " " + AppNames.FromAppId(appId) + " " + (appId ?? string.Empty);
 		if (name.Contains("spotify", StringComparison.OrdinalIgnoreCase))
 		{
 			return MusicPlatform.Spotify;
+		}
+
+		if (name.Contains("jellyfin", StringComparison.OrdinalIgnoreCase))
+		{
+			return MusicPlatform.Jellyfin;
 		}
 
 		return name.Contains("youtube music", StringComparison.OrdinalIgnoreCase)
@@ -106,12 +113,15 @@ public sealed class MusicServices
 
 	public bool HasYouTubeMusicApp => Volatile.Read(ref _connected).YouTubeApp is not null;
 
+	public bool HasJellyfin => Volatile.Read(ref _connected).Jellyfin is not null;
+
 	public bool CanControlVolume(MusicPlatform platform)
 	{
 		return platform switch
 		{
 			MusicPlatform.Spotify => HasSpicetify || HasSpotify,
 			MusicPlatform.YouTubeMusic => HasYouTubeMusicApp,
+			MusicPlatform.Jellyfin => HasJellyfin,
 			_ => false
 		};
 	}
@@ -122,6 +132,7 @@ public sealed class MusicServices
 		{
 			MusicPlatform.Spotify => HasSpicetify || HasSpotify,
 			MusicPlatform.YouTubeMusic => HasGoogle,
+			MusicPlatform.Jellyfin => HasJellyfin,
 			_ => false
 		};
 	}
@@ -135,6 +146,7 @@ public sealed class MusicServices
 		SpotifyConnection? spotify = null;
 		GoogleApi? google = null;
 		IYouTubeMusicApp? youTubeApp = null;
+		JellyfinApi? jellyfin = null;
 
 		IReadOnlyList<ConfigEntrySnapshot> entries;
 		try
@@ -165,6 +177,9 @@ public sealed class MusicServices
 						youTubeApp = await LoadAppAsync(config, entry.Id, service, cancellationToken).ConfigureAwait(false)
 							?? youTubeApp;
 						break;
+					case AccountServices.Jellyfin:
+						jellyfin = await LoadJellyfinAsync(config, entry.Id, cancellationToken).ConfigureAwait(false) ?? jellyfin;
+						break;
 				}
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
@@ -175,13 +190,13 @@ public sealed class MusicServices
 
 		lock (_gate)
 		{
-			_connected = new Connected(spotify, google, youTubeApp);
+			_connected = new Connected(spotify, google, youTubeApp, jellyfin);
 			_playlists.Clear();
 			_volumes.Clear();
 		}
 
-		_logger.Information("Accounts: Spotify {Spotify}, Google {Google}, YouTube Music app {App}",
-			spotify is not null, google is not null, youTubeApp?.Name ?? "none");
+		_logger.Information("Accounts: Spotify {Spotify}, Google {Google}, YouTube Music app {App}, Jellyfin {Jellyfin}",
+			spotify is not null, google is not null, youTubeApp?.Name ?? "none", jellyfin is not null);
 		Changed?.Invoke(this, EventArgs.Empty);
 	}
 
@@ -206,6 +221,8 @@ public sealed class MusicServices
 				=> await spotify.Api.GetVolumeAsync(cancellationToken).ConfigureAwait(false),
 			MusicPlatform.YouTubeMusic when connected.YouTubeApp is { } app
 				=> await app.GetVolumeAsync(cancellationToken).ConfigureAwait(false),
+			MusicPlatform.Jellyfin when connected.Jellyfin is { } jellyfin
+				=> await jellyfin.GetVolumeAsync(cancellationToken).ConfigureAwait(false),
 			_ => throw new ServiceException(ServiceFailure.NotConnected, "No account controls this app's volume.")
 		};
 
@@ -232,6 +249,9 @@ public sealed class MusicServices
 				break;
 			case MusicPlatform.YouTubeMusic when connected.YouTubeApp is { } app:
 				await app.SetVolumeAsync(value, cancellationToken).ConfigureAwait(false);
+				break;
+			case MusicPlatform.Jellyfin when connected.Jellyfin is { } jellyfin:
+				await jellyfin.SetVolumeAsync(value, cancellationToken).ConfigureAwait(false);
 				break;
 			default:
 				throw new ServiceException(ServiceFailure.NotConnected, "No account controls this app's volume.");
@@ -266,6 +286,8 @@ public sealed class MusicServices
 				=> await spotify.Api.GetPlaylistsAsync(spotify.UserId, cancellationToken).ConfigureAwait(false),
 			MusicPlatform.YouTubeMusic when connected.Google is { } google
 				=> await google.GetPlaylistsAsync(cancellationToken).ConfigureAwait(false),
+			MusicPlatform.Jellyfin when connected.Jellyfin is { } jellyfin
+				=> await jellyfin.GetPlaylistsAsync(cancellationToken).ConfigureAwait(false),
 			_ => throw new ServiceException(ServiceFailure.NotConnected, "No account holds this app's playlists.")
 		};
 
@@ -335,6 +357,14 @@ public sealed class MusicServices
 					: new TrackRef(platform, videoId, title);
 			}
 
+			case MusicPlatform.Jellyfin when connected.Jellyfin is { } jellyfin:
+			{
+				var itemId = await jellyfin.GetCurrentItemIdAsync(title, cancellationToken).ConfigureAwait(false);
+				return itemId is null
+					? throw new ServiceException(ServiceFailure.TrackNotFound, "The Jellyfin server does not name this track.")
+					: new TrackRef(platform, itemId, title);
+			}
+
 			default:
 				throw new ServiceException(ServiceFailure.NotConnected, "No account holds this app's playlists.");
 		}
@@ -360,6 +390,9 @@ public sealed class MusicServices
 				break;
 			case MusicPlatform.YouTubeMusic when connected.Google is { } google:
 				await google.AddAsync(playlistId, track.Id, cancellationToken).ConfigureAwait(false);
+				break;
+			case MusicPlatform.Jellyfin when connected.Jellyfin is { } jellyfin:
+				await jellyfin.AddAsync(playlistId, track.Id, cancellationToken).ConfigureAwait(false);
 				break;
 			default:
 				throw new ServiceException(ServiceFailure.NotConnected, "No account holds this app's playlists.");
@@ -462,6 +495,17 @@ public sealed class MusicServices
 			: new YtmDesktopApi(_http, host, port is 0 ? YtmDesktopApi.DefaultPort : port, token, _time);
 	}
 
+	private async Task<JellyfinApi?> LoadJellyfinAsync(IIntegrationConfig config, Guid entryId, CancellationToken cancellationToken)
+	{
+		var server = await config.GetStringAsync(entryId, AccountKeys.Server, cancellationToken).ConfigureAwait(false);
+		var user = await config.GetStringAsync(entryId, AccountKeys.UserId, cancellationToken).ConfigureAwait(false);
+		var device = await config.GetStringAsync(entryId, AccountKeys.DeviceId, cancellationToken).ConfigureAwait(false);
+		var token = await config.GetSecretAsync(entryId, AccountKeys.Token, cancellationToken).ConfigureAwait(false);
+		return string.IsNullOrEmpty(server) || string.IsNullOrEmpty(user) || string.IsNullOrEmpty(device) || string.IsNullOrEmpty(token)
+			? null
+			: new JellyfinApi(_http, server, token, user, device, _time);
+	}
+
 	private static async Task<OAuthTokens> ReadTokensAsync(
 		IIntegrationConfig config,
 		Guid entryId,
@@ -490,8 +534,8 @@ public sealed class MusicServices
 
 	private sealed record SpotifyConnection(SpotifyApi Api, string UserId);
 
-	private sealed record Connected(SpotifyConnection? Spotify, GoogleApi? Google, IYouTubeMusicApp? YouTubeApp)
+	private sealed record Connected(SpotifyConnection? Spotify, GoogleApi? Google, IYouTubeMusicApp? YouTubeApp, JellyfinApi? Jellyfin)
 	{
-		public static readonly Connected None = new(null, null, null);
+		public static readonly Connected None = new(null, null, null, null);
 	}
 }

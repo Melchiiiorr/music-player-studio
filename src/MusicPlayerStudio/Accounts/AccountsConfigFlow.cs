@@ -9,7 +9,7 @@ namespace MusicPlayerStudio.Accounts;
 
 /// <summary>
 /// Connects one account or app per run: Spotify (in-app volume and playlists), a Google account (YouTube Music
-/// playlists), or a YouTube Music desktop app (in-app volume and the exact track). Each run stores one config
+/// playlists), a YouTube Music desktop app (in-app volume and the exact track), or a Jellyfin server (all three). Each run stores one config
 /// entry; run it again for the next service. Modelled on Macro Deck's own Spotify and YouTube flows: the user
 /// brings their own developer app, so no secret of this plugin's has to ship.
 /// </summary>
@@ -24,6 +24,8 @@ public sealed class AccountsConfigFlow : IConfigFlow
 	internal const string YtmConnectStep = "ytmdesktop";
 	internal const string YtmApproveStep = "ytmdesktop-approve";
 	internal const string SpicetifyStep = "spicetify";
+	internal const string JellyfinStep = "jellyfin";
+	internal const string JellyfinCodeStep = "jellyfin-code";
 
 	private static readonly TimeSpan _pollWindow = TimeSpan.FromSeconds(60);
 
@@ -41,6 +43,11 @@ public sealed class AccountsConfigFlow : IConfigFlow
 	private string _host = "127.0.0.1";
 	private int _port;
 	private string _ytmCode = string.Empty;
+	private string _jellyfinServer = string.Empty;
+	private JellyfinQuickConnect? _jellyfin;
+
+	/// <summary>What the Jellyfin server knows this sign-in by; another one signing in must not replace it.</summary>
+	private readonly string _jellyfinDevice = "music-player-studio-" + Guid.NewGuid().ToString("N");
 
 	public AccountsConfigFlow(MusicServices services, TimeProvider time, ILogger logger)
 		: this(services, time, logger, Task.Delay)
@@ -90,6 +97,8 @@ public sealed class AccountsConfigFlow : IConfigFlow
 			YtmConnectStep => await SubmitYtmConnectAsync(input, cancellationToken).ConfigureAwait(false),
 			YtmApproveStep => await SubmitYtmApproveAsync(cancellationToken).ConfigureAwait(false),
 			SpicetifyStep => await SubmitSpicetifyAsync(input, cancellationToken).ConfigureAwait(false),
+			JellyfinStep => await SubmitJellyfinAsync(input, cancellationToken).ConfigureAwait(false),
+			JellyfinCodeStep when _jellyfin is not null => await PollJellyfinAsync(_jellyfin, cancellationToken).ConfigureAwait(false),
 			_ => ConfigFlowResult.Error(ChooseServiceStep(), Strings.Accounts.UnknownStep())
 		};
 	}
@@ -103,6 +112,7 @@ public sealed class AccountsConfigFlow : IConfigFlow
 			AccountServices.Google => ConfigFlowResult.Step(GoogleClientStepDefinition()),
 			AccountServices.Pear => ConfigFlowResult.Step(PearStepDefinition()),
 			AccountServices.YtmDesktop => ConfigFlowResult.Step(YtmConnectStepDefinition()),
+			AccountServices.Jellyfin => ConfigFlowResult.Step(JellyfinStepDefinition()),
 			_ => ConfigFlowResult.Error(ChooseServiceStep(), fieldErrors: new Dictionary<string, LocalizedText>
 			{
 				[AccountKeys.Service] = Strings.Accounts.ChooseService()
@@ -474,6 +484,111 @@ public sealed class AccountsConfigFlow : IConfigFlow
 		return string.Create(CultureInfo.InvariantCulture, $"{_host}:{_port}");
 	}
 
+	// ---- Jellyfin ---------------------------------------------------------------------------------------------
+
+	private async Task<ConfigFlowResult> SubmitJellyfinAsync(IReadOnlyDictionary<string, object?> input, CancellationToken cancellationToken)
+	{
+		_jellyfinServer = ReadText(input, AccountKeys.Server);
+		if (JellyfinApi.NormalizeServer(_jellyfinServer) is not { } server)
+		{
+			return ConfigFlowResult.Error(JellyfinStepDefinition(), fieldErrors: new Dictionary<string, LocalizedText>
+			{
+				[AccountKeys.Server] = Strings.Accounts.Jellyfin.EnterServer()
+			});
+		}
+
+		try
+		{
+			_jellyfin = await JellyfinApi.StartQuickConnectAsync(_services.Http, server, _jellyfinDevice, cancellationToken)
+				.ConfigureAwait(false);
+			return ConfigFlowResult.Step(JellyfinCodeStepDefinition(_jellyfin));
+		}
+		catch (ServiceException exception)
+		{
+			_logger.Warning(exception, "The Jellyfin server could not be connected");
+			return ConfigFlowResult.Error(JellyfinStepDefinition(), exception.Failure == ServiceFailure.Unauthorized
+				? Strings.Accounts.Jellyfin.QuickConnectOff()
+				: Strings.Accounts.Jellyfin.Unreachable(server));
+		}
+	}
+
+	private async Task<ConfigFlowResult> PollJellyfinAsync(JellyfinQuickConnect pending, CancellationToken cancellationToken)
+	{
+		var interval = TimeSpan.FromSeconds(2);
+		for (var waited = TimeSpan.Zero; ; waited += interval)
+		{
+			JellyfinLogin? login;
+			try
+			{
+				login = await JellyfinApi.FinishQuickConnectAsync(_services.Http, pending, _jellyfinDevice, cancellationToken)
+					.ConfigureAwait(false);
+			}
+			catch (ServiceException exception)
+			{
+				_logger.Warning(exception, "The Jellyfin sign-in failed");
+				return exception.Failure == ServiceFailure.Unreachable
+					? ConfigFlowResult.Error(JellyfinCodeStepDefinition(pending), Strings.Accounts.Jellyfin.Unreachable(pending.Server))
+					: ConfigFlowResult.Error(JellyfinStepDefinition(), Strings.Accounts.Jellyfin.Expired());
+			}
+
+			if (login is not null)
+			{
+				return ConfigFlowResult.Complete(login.UserName.Length > 0 ? $"Jellyfin ({login.UserName})" : "Jellyfin",
+					new Dictionary<string, ConfigFlowValue>
+					{
+						[AccountKeys.Service] = ConfigFlowValue.Plain(AccountServices.Jellyfin),
+						[AccountKeys.Server] = ConfigFlowValue.Plain(pending.Server),
+						[AccountKeys.UserId] = ConfigFlowValue.Plain(login.UserId),
+						[AccountKeys.DisplayName] = ConfigFlowValue.Plain(login.UserName),
+						[AccountKeys.DeviceId] = ConfigFlowValue.Plain(_jellyfinDevice),
+						[AccountKeys.Token] = ConfigFlowValue.Secret(login.Token)
+					});
+			}
+
+			if (waited + interval > _pollWindow)
+			{
+				return ConfigFlowResult.Error(JellyfinCodeStepDefinition(pending), Strings.Accounts.Jellyfin.StillWaiting());
+			}
+
+			await _delay(interval, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private ConfigFlowStep JellyfinStepDefinition()
+	{
+		return new ConfigFlowStep
+		{
+			StepId = JellyfinStep,
+			Title = Strings.Accounts.Jellyfin.Title(),
+			Description = Strings.Accounts.Jellyfin.Description(),
+			Instructions = [new ConfigFlowInstruction { Text = Strings.Accounts.Jellyfin.FindServer() }],
+			Fields =
+			[
+				ActionParameter.Text(AccountKeys.Server, Strings.Accounts.Jellyfin.Server(),
+					defaultValue: _jellyfinServer.Length > 0 ? _jellyfinServer : "http://127.0.0.1:8096", required: true)
+			]
+		};
+	}
+
+	private static ConfigFlowStep JellyfinCodeStepDefinition(JellyfinQuickConnect pending)
+	{
+		return new ConfigFlowStep
+		{
+			StepId = JellyfinCodeStep,
+			Title = Strings.Accounts.Jellyfin.CodeTitle(),
+			Description = Strings.Accounts.Jellyfin.CodeDescription(),
+			Instructions =
+			[
+				new ConfigFlowInstruction
+				{
+					Text = Strings.Accounts.Jellyfin.EnterCode(),
+					Values = [new ConfigFlowCopyValue { Label = Strings.Accounts.Google.Code(), Value = pending.Code }]
+				}
+			],
+			Fields = []
+		};
+	}
+
 	// ---- Steps ------------------------------------------------------------------------------------------------
 
 	internal static ConfigFlowStep ChooseServiceStep()
@@ -491,7 +606,8 @@ public sealed class AccountsConfigFlow : IConfigFlow
 					new ActionParameterOption { Value = AccountServices.Spotify, Label = Strings.Accounts.Services.Spotify() },
 					new ActionParameterOption { Value = AccountServices.Google, Label = Strings.Accounts.Services.Google() },
 					new ActionParameterOption { Value = AccountServices.Pear, Label = Strings.Accounts.Services.Pear() },
-					new ActionParameterOption { Value = AccountServices.YtmDesktop, Label = Strings.Accounts.Services.Ytm() }
+					new ActionParameterOption { Value = AccountServices.YtmDesktop, Label = Strings.Accounts.Services.Ytm() },
+					new ActionParameterOption { Value = AccountServices.Jellyfin, Label = Strings.Accounts.Services.Jellyfin() }
 				], Strings.Accounts.ServiceLabel(), defaultValue: AccountServices.Spicetify, required: true)
 			]
 		};
@@ -658,7 +774,7 @@ public sealed class AccountsConfigFlow : IConfigFlow
 		};
 	}
 
-	private static string PluginVersion()
+	internal static string PluginVersion()
 	{
 		return typeof(AccountsConfigFlow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
 			?.InformationalVersion.Split('+')[0] ?? "1.0.0";

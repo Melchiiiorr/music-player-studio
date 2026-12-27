@@ -31,6 +31,7 @@ public static class AppNames
 		(Limusic, "YouTube Music"),
 		("youtubemusic", "YouTube Music"),
 		("music.youtube", "YouTube Music"),
+		("jellyfin", "Jellyfin"),
 		("soundcloud", "SoundCloud"),
 		("qobuz", "Qobuz"),
 		("plexamp", "Plexamp"),

@@ -19,6 +19,7 @@ public static class TileKeys
 	public const string ShowTrack = "showTrack";
 	public const string SpotifyVolume = "spotifyVolume";
 	public const string YouTubeVolume = "youtubeVolume";
+	public const string JellyfinVolume = "jellyfinVolume";
 	public const string Icon = "icon";
 	public const string PickerSize = "pickerSize";
 	public const string IconFile = "iconFile";
@@ -37,6 +38,7 @@ public static class TileKeys
 	public const string IconColor = "iconColor";
 	public const string SpotifyColor = "spotifySliderColor";
 	public const string YouTubeColor = "youtubeSliderColor";
+	public const string JellyfinColor = "jellyfinSliderColor";
 }
 
 /// <summary>

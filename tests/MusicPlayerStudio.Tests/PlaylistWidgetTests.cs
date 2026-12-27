@@ -17,7 +17,7 @@ public sealed class PlaylistWidgetTests
 {
 	private const string SpotifyPlaylists = """
 		{"items":[
-		  {"id":"mine","name":"Chill","owner":{"id":"mel"},"collaborative":false,"items":{"total":12}},
+		  {"id":"mine","name":"Chill","owner":{"id":"sam"},"collaborative":false,"items":{"total":12}},
 		  {"id":"followed","name":"Top 50","owner":{"id":"spotify"},"collaborative":false,"tracks":{"total":50}},
 		  {"id":"shared","name":"Soirée","owner":{"id":"friend"},"collaborative":true,"tracks":{"total":3}}
 		],"next":null}
@@ -168,7 +168,7 @@ public sealed class PlaylistWidgetTests
 		await using var session = Open(services);
 		var host = UiTestHost.Render(session.View);
 
-		Assert.That(Rendered.Shows(host, "Only for Spotify and YouTube Music"), Is.True);
+		Assert.That(Rendered.Shows(host, "Only for Spotify, YouTube Music and Jellyfin"), Is.True);
 		Assert.That(session.State.Inactive, Is.True);
 	}
 
@@ -209,7 +209,7 @@ public sealed class PlaylistWidgetTests
 	{
 		_source.Set(Sessions.Spotify());
 		var many = string.Join(",", Enumerable.Range(1, 12).Select(i =>
-			$$$"""{"id":"p{{{i}}}","name":"List {{{i}}}","owner":{"id":"mel"},"items":{"total":1}}"""));
+			$$$"""{"id":"p{{{i}}}","name":"List {{{i}}}","owner":{"id":"sam"},"items":{"total":1}}"""));
 		_http.On(HttpMethod.Get, SpotifyApi.ApiBase + "me/playlists", HttpStatusCode.OK, "{\"items\":[" + many + "],\"next\":null}");
 		var services = await Tiles.ServicesAsync(_http, _time, config => Tiles.AddSpotify(config, Sessions.Now));
 		await using var session = Open(services);

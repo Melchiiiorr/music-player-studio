@@ -11,7 +11,7 @@ public enum VolumeSource
 	/// <summary>The app's slider in Windows' volume mixer: any app, no account.</summary>
 	Mixer,
 
-	/// <summary>The volume inside Spotify or YouTube Music, through the connected account or desktop app.</summary>
+	/// <summary>The volume inside Spotify, YouTube Music or Jellyfin, through the connected account or desktop app.</summary>
 	App
 }
 
@@ -45,8 +45,8 @@ public sealed class AppVolumes
 	public bool MixerSupported => _mixer.IsSupported;
 
 	/// <summary>
-	/// Where the volume of <paramref name="platform" /> goes for <paramref name="mode" />. Apps other than Spotify
-	/// and YouTube Music only have the mixer. An explicit "inside the app" stays App even without an account, so the
+	/// Where the volume of <paramref name="platform" /> goes for <paramref name="mode" />. Apps other than Spotify,
+	/// YouTube Music and Jellyfin only have the mixer. An explicit "inside the app" stays App even without an account, so the
 	/// widget can say which one to connect instead of silently moving the mixer.
 	/// </summary>
 	public VolumeSource SourceFor(MusicPlatform platform, string mode)

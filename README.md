@@ -10,10 +10,10 @@ de Windows.
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![Windows](https://img.shields.io/badge/Windows-10%201803%2B-0078d4)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
-![Version](https://img.shields.io/badge/version-1.8.2-informational)
+![Version](https://img.shields.io/badge/version-1.9.0-informational)
 
 > 🇬🇧 *A fully customizable now-playing widget for Macro Deck 3 on Windows, plus per-app audio output, in-app volume
-> and add-to-playlist widgets for Spotify (free, via Spicetify) and YouTube Music. UI in English and French.*
+> and add-to-playlist widgets for Spotify (free, via Spicetify), YouTube Music and Jellyfin Desktop. UI in English and French.*
 
 ---
 
@@ -24,7 +24,7 @@ de Windows.
 | **Music Player Studio** | Titre, artiste, album, pochette, progression, précédent / lecture / suivant | aucun |
 | **Sortie audio** | Change la sortie (casque, enceintes, TV…) **de l'appli de musique seulement**, comme le mélangeur de volume de Windows | aucun |
 | **Volume de l'appli** | Curseur du volume de l'appli (jamais celui du PC), dans le mélangeur Windows ou dans l'appli elle-même + variable `music_player_studio_volume` | aucun pour le mélangeur |
-| **Ajouter à une playlist** | Ajoute le titre en cours à une de tes playlists, sur la bonne plateforme | Spicetify (gratuit) ou compte Google |
+| **Ajouter à une playlist** | Ajoute le titre en cours à une de tes playlists, sur la bonne plateforme | Spicetify (gratuit), compte Google ou serveur Jellyfin |
 
 Tous partagent le réglage **Applis** : choisis par ex. Spotify + YouTube Music, et le widget ne suit qu'elles — une
 vidéo dans le navigateur ou le son d'un jeu ne le détourne plus.
@@ -35,7 +35,7 @@ vidéo dans le navigateur ou le son d'un jeu ne le détourne plus.
   carrés ou hauts. Jamais de texte qui déborde : le plugin réduit intelligemment ce qui ne tient pas.
 - **Tailles** séparées (40–300 %) pour chaque élément, polices Windows ou importées, graisse, nombre de lignes.
 - **Couleurs** : textes, accent, boutons, fond ou fond transparent, teinte automatique tirée de la pochette,
-  couleur du curseur de volume par plateforme (vert Spotify, rouge YouTube Music…).
+  couleur du curseur de volume par plateforme (vert Spotify, rouge YouTube Music, violet Jellyfin…).
 - **Icônes** : une icône au choix ou **ta propre image** (PNG, JPEG, GIF, WebP), avec sa couleur ; sur la Sortie
   audio, **une icône ou une image différente pour chaque sortie**.
 - **Tes propres textes**, avec `{app}`, `{track}`, `{artist}`, `{output}` (ex. `🎧 {output}`).
@@ -53,9 +53,12 @@ en un clic depuis l'assistant de comptes. Le volume interne et l'ajout aux playl
 YouTube Music fonctionne avec l'appli **YouTube Music Desktop**, **Limusic** ou **Pear Desktop** (volume) et un compte Google
 (playlists, via l'API YouTube Data gratuite).
 
+**Jellyfin Desktop** fonctionne avec ton serveur Jellyfin : volume interne, morceau exact et playlists. La connexion
+se fait avec un code (connexion rapide), sans donner de mot de passe.
+
 ## 📦 Installation
 
-1. Télécharge **`Music Player Studio 1.8.2.macroDeckPlugin`** dans les [Releases](../../releases).
+1. Télécharge **`Music Player Studio 1.9.0.macroDeckPlugin`** dans les [Releases](../../releases).
 2. Macro Deck → **Intégrations → Installer depuis un fichier…** → choisis le fichier.
 3. Le paquet n'est pas signé par le Store : coche la case de consentement. Les mises à jour gardent les réglages
    de tes widgets.
@@ -70,7 +73,7 @@ YouTube Music fonctionne avec l'appli **YouTube Music Desktop**, **Limusic** ou 
 Prérequis : SDK .NET 10 et l'outil `macrodeck-plugin` (`dotnet tool install -g MacroDeck.Plugin.Cli`).
 
 ```bash
-dotnet test                                   # 328 tests
+dotnet test                                   # 347 tests
 cd src/MusicPlayerStudio
 macrodeck-plugin build --output ../../dist    # produit le .macroDeckPlugin
 macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus PNG
@@ -81,7 +84,7 @@ macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus
 | Dossier | Contenu |
 |---|---|
 | `Media/` | Sessions média de Windows (titre, pochette, position, commandes) ; `Media/Audio/` : sorties et volume par appli (Core Audio) |
-| `Accounts/` | Spotify, YouTube Data, Pear Desktop, YouTube Music Desktop / Limusic, OAuth, assistant de comptes, pont Spicetify local |
+| `Accounts/` | Spotify, YouTube Data, Pear Desktop, YouTube Music Desktop / Limusic, Jellyfin, OAuth, assistant de comptes, pont Spicetify local |
 | `Widget/` | Le lecteur (vue adaptative, ajustement, couleurs) ; `Output/`, `Volume/`, `Playlist/` : widgets compagnons ; `Tiles/` : vue, liste intégrée et réglages communs |
 | `Spicetify/` | L'extension Spicetify et son installateur |
 | `Variables/` | La variable `music_player_studio_volume` |
@@ -90,7 +93,7 @@ macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus
 
 ## 🔒 Confidentialité
 
-Aucune donnée n'est envoyée ailleurs qu'aux services que tu connectes toi-même (Spotify, Google). Les jetons
+Aucune donnée n'est envoyée ailleurs qu'aux services que tu connectes toi-même (Spotify, Google, ton serveur Jellyfin). Les jetons
 restent dans la configuration Macro Deck de ton PC ; le pont Spicetify n'écoute que sur `127.0.0.1`.
 
 ## 📄 Licence
