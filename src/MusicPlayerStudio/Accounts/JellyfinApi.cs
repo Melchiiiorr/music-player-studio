@@ -283,6 +283,40 @@ public sealed class JellyfinApi
 		return playlists;
 	}
 
+	/// <summary>The ids of what a playlist holds, each without dashes.</summary>
+	public async Task<IReadOnlySet<string>> GetPlaylistItemIdsAsync(string playlistId, CancellationToken cancellationToken)
+	{
+		var path = "/Playlists/" + Uri.EscapeDataString(playlistId);
+		using (var response = await SendAsync(HttpMethod.Get, path, null, cancellationToken).ConfigureAwait(false))
+		{
+			if (response.StatusCode is not (HttpStatusCode.MethodNotAllowed or HttpStatusCode.NotFound))
+			{
+				Ensure(response);
+				using var document = await ReadAsync(response, cancellationToken).ConfigureAwait(false);
+				return Ids(Items(HttpJson.Child(document.RootElement, "ItemIds")).Select(id => id.GetString()));
+			}
+		}
+
+		// Servers before 10.9 only give the items themselves.
+		using var full = await SendAsync(HttpMethod.Get, path + "/Items?enableImages=false&userId=" + Uri.EscapeDataString(_userId), null,
+				cancellationToken)
+			.ConfigureAwait(false);
+		Ensure(full);
+		using var items = await ReadAsync(full, cancellationToken).ConfigureAwait(false);
+		return Ids(Items(HttpJson.Child(items.RootElement, "Items")).Select(item => HttpJson.Text(item, "Id")));
+	}
+
+	/// <summary>An item's id as <see cref="GetPlaylistItemIdsAsync" /> gives it: servers write it with dashes or not.</summary>
+	public static string PlainId(string id)
+	{
+		return Guid.TryParse(id, out var guid) ? guid.ToString("N") : id;
+	}
+
+	private static HashSet<string> Ids(IEnumerable<string?> ids)
+	{
+		return ids.OfType<string>().Select(PlainId).ToHashSet(StringComparer.Ordinal);
+	}
+
 	public async Task AddAsync(string playlistId, string itemId, CancellationToken cancellationToken)
 	{
 		using var response = await SendAsync(HttpMethod.Post, "/Playlists/" + Uri.EscapeDataString(playlistId) + "/Items?ids="

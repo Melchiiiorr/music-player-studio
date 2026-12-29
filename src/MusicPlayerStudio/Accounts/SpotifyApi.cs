@@ -24,6 +24,9 @@ public sealed class SpotifyApi
 
 	private const int MaxPlaylists = 300;
 
+	/// <summary>Longer playlists are only read this far: Spotify gives 100 tracks a request.</summary>
+	private const int MaxPlaylistItems = 2000;
+
 	private readonly HttpJson _http;
 	private readonly TokenKeeper? _tokens;
 	private readonly TimeProvider _time;
@@ -148,6 +151,40 @@ public sealed class SpotifyApi
 			|| uri.StartsWith("spotify:episode:", StringComparison.Ordinal))
 			? uri
 			: null;
+	}
+
+	/// <summary>The URIs of what a playlist holds.</summary>
+	public async Task<IReadOnlySet<string>> GetPlaylistUrisAsync(string playlistId, CancellationToken cancellationToken)
+	{
+		var uris = new HashSet<string>(StringComparer.Ordinal);
+		for (var offset = 0; offset < MaxPlaylistItems; offset += 100)
+		{
+			using var document = await GetJsonAsync("playlists/" + Uri.EscapeDataString(playlistId)
+					+ string.Create(CultureInfo.InvariantCulture, $"/items?limit=100&offset={offset}"), cancellationToken)
+				.ConfigureAwait(false);
+			var root = document!.RootElement;
+			var items = HttpJson.Child(root, "items");
+			if (items.ValueKind != JsonValueKind.Array)
+			{
+				break;
+			}
+
+			foreach (var entry in items.EnumerateArray())
+			{
+				// "item" since February 2026, "track" before.
+				if ((HttpJson.Text(HttpJson.Child(entry, "item"), "uri") ?? HttpJson.Text(HttpJson.Child(entry, "track"), "uri")) is { } uri)
+				{
+					uris.Add(uri);
+				}
+			}
+
+			if (HttpJson.Child(root, "next").ValueKind != JsonValueKind.String)
+			{
+				break;
+			}
+		}
+
+		return uris;
 	}
 
 	public async Task AddAsync(string playlistId, string itemUri, CancellationToken cancellationToken)

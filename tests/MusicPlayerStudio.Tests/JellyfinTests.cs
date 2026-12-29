@@ -320,6 +320,20 @@ public sealed class JellyfinTests
 			Is.EqualTo(Server + "/Playlists/p1/Items?ids=item-Song&userId=" + User));
 	}
 
+	[TestCase(true)]
+	[TestCase(false)]
+	public async Task A_playlist_says_whether_it_holds_the_track(bool recent)
+	{
+		const string id = "ded935c408c213c8a6dfe896cbbc66e0";
+		_http.On(HttpMethod.Get, Server + "/Playlists/p1", recent ? HttpStatusCode.OK : HttpStatusCode.MethodNotAllowed,
+				"""{"OpenAccess":false,"ItemIds":["ded935c4-08c2-13c8-a6df-e896cbbc66e0"]}""")
+			.On(HttpMethod.Get, Server + "/Playlists/p1/Items", HttpStatusCode.OK, $$$"""{"Items":[{"Id":"{{{id}}}"}]}""");
+		var services = await ServicesAsync();
+
+		Assert.That(await services.ContainsAsync(new TrackRef(MusicPlatform.Jellyfin, id, "Song"), "p1", CancellationToken.None), Is.True);
+		Assert.That(await services.ContainsAsync(new TrackRef(MusicPlatform.Jellyfin, "other", "Song"), "p1", CancellationToken.None), Is.False);
+	}
+
 	[Test]
 	public async Task A_server_late_by_one_track_is_asked_again_and_never_adds_the_wrong_one()
 	{

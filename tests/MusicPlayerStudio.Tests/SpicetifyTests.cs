@@ -59,6 +59,11 @@ internal sealed class FakeSpicetify : ISpicetifyBridge
 		return Task.FromResult<IReadOnlyList<PlaylistInfo>>(Playlists);
 	}
 
+	public Task<bool> ContainsAsync(string playlistUri, string trackUri, CancellationToken cancellationToken)
+	{
+		return Task.FromResult(Added.Contains((playlistUri, trackUri)));
+	}
+
 	public Task AddAsync(string playlistUri, string trackUri, CancellationToken cancellationToken)
 	{
 		Added.Add((playlistUri, trackUri));
@@ -262,7 +267,8 @@ public sealed class SpicetifyBridgeTests
 			      { type: "playlist", uri: "spotify:playlist:theirs", name: "Theirs", canAdd: false },
 			      { type: "folder", uri: "spotify:user:x:folder:1", name: "Folder" }
 			    ] }) },
-			    PlaylistAPI: { add: async (playlist, tracks, position) => { calls.push("add " + playlist + " " + tracks.join(",") + " " + JSON.stringify(position)); } }
+			    PlaylistAPI: { getContents: async uri => ({ items: uri === "spotify:playlist:mine" ? [{ uri: "spotify:track:abc" }] : [] }),
+			      add: async (playlist, tracks, position) => { calls.push("add " + playlist + " " + tracks.join(",") + " " + JSON.stringify(position)); } }
 			  }
 			};
 			setInterval(() => { if (calls.length) { console.log(calls.shift()); } }, 20);
@@ -286,6 +292,8 @@ public sealed class SpicetifyBridgeTests
 			Assert.That(playlists, Is.EqualTo(new[] { new PlaylistInfo("spotify:playlist:mine", "Mine", 7) }));
 			var track = await bridge.GetTrackAsync(CancellationToken.None);
 			Assert.That(track, Is.EqualTo(new TrackRef(MusicPlatform.Spotify, "spotify:track:abc", "Spooky")));
+			Assert.That(await bridge.ContainsAsync("spotify:playlist:mine", "spotify:track:abc", CancellationToken.None), Is.True);
+			Assert.That(await bridge.ContainsAsync("spotify:playlist:other", "spotify:track:abc", CancellationToken.None), Is.False);
 			await bridge.AddAsync("spotify:playlist:mine", "spotify:track:abc", CancellationToken.None);
 			Assert.That(await bridge.GetVolumeAsync(CancellationToken.None), Is.EqualTo(60));
 

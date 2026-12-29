@@ -87,7 +87,7 @@ internal static class TilePreviews
 		{
 			Open = true,
 			Title = new TileText("playlist.pickerTitle"),
-			Items = PlaylistWidgetSession.Choices([new("1", "Chill", 12), new("2", "Running", 30), new("3", "Soirée", 8), new("4", "Road trip", 50)])
+			Items = PlaylistWidgetSession.Choices([new("1", "Chill", 12), new("2", "Running", 30), new("3", "Soirée", 8), new("4", "Road trip", 50)], new HashSet<string> { "2" })
 		});
 		return TileView.Build(new UiState<TileState>(TileSamples.Playlist), TileOptions.Default with { AccentColor = TileColors.Spotify },
 			PlaylistWidgetSession.Localize, null, picker: new PickerBinding(picker, _ => { }, () => { }, null, _ => { }));

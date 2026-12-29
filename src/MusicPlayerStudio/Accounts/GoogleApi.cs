@@ -177,6 +177,17 @@ public sealed class GoogleApi
 		return playlists;
 	}
 
+	/// <summary>Whether the playlist holds this exact video. Costs 1 unit of the project's 10,000 a day, however long
+	/// the playlist is.</summary>
+	public async Task<bool> ContainsAsync(string playlistId, string videoId, CancellationToken cancellationToken)
+	{
+		using var document = await GetJsonAsync("playlistItems?part=id&maxResults=1&playlistId=" + Uri.EscapeDataString(playlistId)
+				+ "&videoId=" + Uri.EscapeDataString(videoId), cancellationToken)
+			.ConfigureAwait(false);
+		var items = HttpJson.Child(document.RootElement, "items");
+		return items.ValueKind == JsonValueKind.Array && items.GetArrayLength() > 0;
+	}
+
 	public async Task AddAsync(string playlistId, string videoId, CancellationToken cancellationToken)
 	{
 		var body = new

@@ -1,4 +1,4 @@
-# Music Player Studio 1.9.2 — guide de configuration
+# Music Player Studio 1.9.3 — guide de configuration
 
 ## 1. Suivre deux ou trois plateformes
 
@@ -128,6 +128,15 @@ playlist pour y ajouter le titre. La croix, ou 5 s sans toucher,
 referment la liste. Si le service ne répond pas, la liste le dit au bout de 15 s au lieu de charger sans fin. Le widget affiche « Ajouté ! » et le nom de la playlist.
 Seules les playlists que tu peux modifier apparaissent (les tiennes et les collaboratives). Avec Jellyfin,
 une playlist partagée en lecture seule apparaît aussi, mais refuse l'ajout.
+
+**Déjà dedans ?** Une coche apparaît sur les playlists qui contiennent déjà le titre. Si tu en choisis une quand même,
+le widget affiche « Déjà dedans » et n'ajoute rien. À savoir :
+
+- YouTube Music : c'est la vidéo exacte qui est comparée. Le clip et la version audio d'un même titre sont deux vidéos
+  différentes. Chaque playlist vérifiée coûte 1 unité du quota (10 000 par jour) ; seules les 50 premières ont une coche,
+  mais celle que tu choisis est toujours vérifiée.
+- Spotify via Spicetify : refais *Spotify via Spicetify* dans l'assistant (« Installer l'extension » coché) pour mettre
+  l'extension à jour, sinon les coches n'apparaissent pas.
 
 ## 6. Icônes et couleurs
 

@@ -599,7 +599,7 @@
     <value>Playlists</value>
   </data>
   <data name="Playlist.Config.Hint" xml:space="preserve">
-    <value>A press lists the playlists of the account that matches the app playing. Connect Spotify, your YouTube (Google) account or Jellyfin in Integrations › Music Player Studio.</value>
+    <value>A press lists the playlists of the account that matches the app playing; a tick marks those that already have the track. Connect Spotify, your YouTube (Google) account or Jellyfin in Integrations › Music Player Studio.</value>
   </data>
   <data name="Playlist.Config.ShowTrack" xml:space="preserve">
     <value>Show the track playing</value>
@@ -846,5 +846,8 @@
   </data>
   <data name="Volume.Config.JellyfinColor" xml:space="preserve">
     <value>Slider colour for Jellyfin</value>
+  </data>
+  <data name="Playlist.Already" xml:space="preserve">
+    <value>Already in it</value>
   </data>
 </root>

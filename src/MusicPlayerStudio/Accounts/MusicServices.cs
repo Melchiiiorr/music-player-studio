@@ -54,6 +54,10 @@ public sealed record TrackRef(MusicPlatform Platform, string Id, string Title);
 public sealed class MusicServices
 {
 	private static readonly TimeSpan _playlistCache = TimeSpan.FromSeconds(30);
+	private static readonly TimeSpan _contentCache = TimeSpan.FromMinutes(5);
+
+	/// <summary>YouTube lists a video a moment after it was added; until then, what this plugin added is trusted.</summary>
+	private static readonly TimeSpan _addedTrust = TimeSpan.FromMinutes(1);
 	private static readonly TimeSpan _volumeCache = TimeSpan.FromSeconds(2);
 
 	private readonly ILogger _logger;
@@ -62,6 +66,11 @@ public sealed class MusicServices
 	private readonly Lock _gate = new();
 	private readonly Dictionary<MusicPlatform, (DateTimeOffset At, IReadOnlyList<PlaylistInfo> Playlists)> _playlists = [];
 	private readonly Dictionary<MusicPlatform, (DateTimeOffset At, int? Volume)> _volumes = [];
+
+	// What is known of the playlists: all a playlist holds where the service lists it, else one answer per track.
+	private readonly Dictionary<(MusicPlatform Platform, string Playlist), (DateTimeOffset At, IReadOnlySet<string> Ids)> _contents = [];
+	private readonly Dictionary<(MusicPlatform Platform, string Playlist, string Track), (DateTimeOffset At, bool Inside)> _inside = [];
+	private readonly Dictionary<(MusicPlatform Platform, string Playlist, string Track), DateTimeOffset> _added = [];
 
 	private IHostHttp _hostHttp = DefaultHostHttp.Instance;
 	private Connected _connected = Connected.None;
@@ -386,6 +395,79 @@ public sealed class MusicServices
 		}
 	}
 
+	/// <summary>Whether a playlist already holds a track. <paramref name="fresh" /> asks the service even when an answer
+	/// from the last minutes is known.</summary>
+	public async Task<bool> ContainsAsync(TrackRef track, string playlistId, CancellationToken cancellationToken, bool fresh = false)
+	{
+		ArgumentNullException.ThrowIfNull(track);
+
+		var connected = Volatile.Read(ref _connected);
+		var bridge = Bridge();
+		var trackId = track.Platform == MusicPlatform.Jellyfin ? JellyfinApi.PlainId(track.Id) : track.Id;
+		var playlist = (track.Platform, playlistId);
+		var entry = (track.Platform, playlistId, track.Id);
+		lock (_gate)
+		{
+			var now = _time.GetUtcNow();
+			if (_added.TryGetValue(entry, out var added) && now - added < _addedTrust)
+			{
+				return true;
+			}
+
+			if (!fresh && _contents.TryGetValue(playlist, out var known) && now - known.At < _contentCache)
+			{
+				return known.Ids.Contains(trackId);
+			}
+
+			if (!fresh && _inside.TryGetValue(entry, out var answer) && now - answer.At < _contentCache)
+			{
+				return answer.Inside;
+			}
+		}
+
+		IReadOnlySet<string>? ids = null;
+		bool inside;
+		switch (track.Platform)
+		{
+			case MusicPlatform.Spotify when bridge is not null:
+				inside = await bridge.ContainsAsync("spotify:playlist:" + SpotifyId(playlistId), trackId, cancellationToken).ConfigureAwait(false);
+				break;
+			case MusicPlatform.Spotify when connected.Spotify is { } spotify:
+				ids = await spotify.Api.GetPlaylistUrisAsync(SpotifyId(playlistId), cancellationToken).ConfigureAwait(false);
+				inside = ids.Contains(trackId);
+				break;
+			case MusicPlatform.YouTubeMusic when connected.Google is { } google:
+				inside = await google.ContainsAsync(playlistId, trackId, cancellationToken).ConfigureAwait(false);
+				break;
+			case MusicPlatform.Jellyfin when connected.Jellyfin is { } jellyfin:
+				ids = await jellyfin.GetPlaylistItemIdsAsync(playlistId, cancellationToken).ConfigureAwait(false);
+				inside = ids.Contains(trackId);
+				break;
+			default:
+				throw new ServiceException(ServiceFailure.NotConnected, "No account holds this app's playlists.");
+		}
+
+		lock (_gate)
+		{
+			var now = _time.GetUtcNow();
+			if (ids is not null)
+			{
+				_contents[playlist] = (now, ids);
+			}
+			else
+			{
+				foreach (var old in _inside.Where(pair => now - pair.Value.At >= _contentCache).Select(pair => pair.Key).ToList())
+				{
+					_inside.Remove(old);
+				}
+
+				_inside[entry] = (now, inside);
+			}
+		}
+
+		return inside;
+	}
+
 	public async Task AddAsync(TrackRef track, string playlistId, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(track);
@@ -417,6 +499,15 @@ public sealed class MusicServices
 		lock (_gate)
 		{
 			_playlists.Remove(track.Platform);
+			_contents.Remove((track.Platform, playlistId));
+			var now = _time.GetUtcNow();
+			_inside[(track.Platform, playlistId, track.Id)] = (now, true);
+			foreach (var old in _added.Where(pair => now - pair.Value >= _addedTrust).Select(pair => pair.Key).ToList())
+			{
+				_added.Remove(old);
+			}
+
+			_added[(track.Platform, playlistId, track.Id)] = now;
 		}
 	}
 

@@ -2,7 +2,7 @@
 // AUTHOR: Music Player Studio (Macro Deck plugin)
 // DESCRIPTION: Lets the Macro Deck plugin "Music Player Studio" set Spotify's volume and add the playing track
 //              to your playlists, free account included. Talks only to ws://127.0.0.1:26560 on this PC.
-// VERSION: 2
+// VERSION: 3
 
 (function musicPlayerStudio() {
   "use strict";
@@ -12,7 +12,7 @@
     return;
   }
 
-  const VERSION = 2;
+  const VERSION = 3;
   const URLS = ["ws://127.0.0.1:26560/spicetify", "ws://localhost:26560/spicetify"];
   let socket = null;
   let attempt = 0;
@@ -101,6 +101,13 @@
     return true;
   }
 
+  async function playlistContains(params) {
+    if (typeof params.playlist !== "string" || typeof params.track !== "string") throw new Error("Missing playlist or track.");
+    const contents = await within(Spicetify.Platform.PlaylistAPI.getContents(params.playlist, { limit: 9999999 }), 8000);
+    if (!contents || !Array.isArray(contents.items)) throw new Error("Could not read the playlist.");
+    return contents.items.some(item => item && item.uri === params.track);
+  }
+
   const methods = {
     getVolume: async () => volume(),
     setVolume: async params => {
@@ -112,6 +119,7 @@
     },
     getTrack: async () => track(),
     getPlaylists: playlists,
+    playlistContains: playlistContains,
     addToPlaylist: addToPlaylist
   };
 

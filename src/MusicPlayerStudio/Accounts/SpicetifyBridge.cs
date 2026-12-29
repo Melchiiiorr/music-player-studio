@@ -28,6 +28,9 @@ public interface ISpicetifyBridge
 
 	Task<IReadOnlyList<PlaylistInfo>> GetPlaylistsAsync(CancellationToken cancellationToken);
 
+	/// <summary>Whether a playlist holds a track; an extension older than version 3 cannot tell and refuses.</summary>
+	Task<bool> ContainsAsync(string playlistUri, string trackUri, CancellationToken cancellationToken);
+
 	Task AddAsync(string playlistUri, string trackUri, CancellationToken cancellationToken);
 }
 
@@ -151,6 +154,13 @@ public sealed class SpicetifyBridge : ISpicetifyBridge, IAsyncDisposable
 		}
 
 		return playlists;
+	}
+
+	public async Task<bool> ContainsAsync(string playlistUri, string trackUri, CancellationToken cancellationToken)
+	{
+		var result = await CallAsync("playlistContains", new JsonObject { ["playlist"] = playlistUri, ["track"] = trackUri }, cancellationToken)
+			.ConfigureAwait(false);
+		return result.ValueKind == JsonValueKind.True;
 	}
 
 	public async Task AddAsync(string playlistUri, string trackUri, CancellationToken cancellationToken)

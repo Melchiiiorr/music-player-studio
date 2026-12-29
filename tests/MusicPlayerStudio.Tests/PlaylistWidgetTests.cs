@@ -257,6 +257,69 @@ public sealed class PlaylistWidgetTests
 		Assert.That(Rendered.Shows(host, "Loading"), Is.False);
 	}
 
+	[Test]
+	public async Task Playlists_that_already_have_the_YouTube_video_are_ticked_and_not_added_to_twice()
+	{
+		const string api = "https://www.googleapis.com/youtube/v3/";
+		_source.Set(Tiles.YouTubeMusic());
+		_http.On(HttpMethod.Get, "http://127.0.0.1:26538/", HttpStatusCode.OK, """{"videoId":"vid1","title":"Midnight City"}""")
+			.On(HttpMethod.Get, api + "playlists", HttpStatusCode.OK,
+				"""{"items":[{"id":"p1","snippet":{"title":"Chill"},"contentDetails":{"itemCount":3}},{"id":"p2","snippet":{"title":"Run"},"contentDetails":{"itemCount":9}},{"id":"p3","snippet":{"title":"Empty"},"contentDetails":{"itemCount":0}}]}""")
+			.On(HttpMethod.Get, api + "playlistItems", HttpStatusCode.OK, """{"items":[]}""")
+			.On(HttpMethod.Get, api + "playlistItems?part=id&maxResults=1&playlistId=p2&videoId=vid1", HttpStatusCode.OK, """{"items":[{"id":"x"}]}""")
+			.On(HttpMethod.Post, api + "playlistItems", HttpStatusCode.OK, "{}");
+		var services = await Tiles.ServicesAsync(_http, _time, config =>
+		{
+			Tiles.AddGoogle(config, Sessions.Now);
+			Tiles.AddPear(config);
+		});
+		await using var session = Open(services);
+		var host = UiTestHost.Render(session.View);
+		var origin = new FakeUiEventOrigin();
+
+		Tiles.Press(session, host, "face", origin);
+		await Tiles.Until(() => session.Picker.Items.Any(item => item.Current), "the tick");
+		Assert.That(session.Picker.Items.Where(item => item.Current).Select(item => item.Id), Is.EqualTo(new[] { "p2" }));
+		await Tiles.Until(() => Nodes.All(host.Root).Count(node => node.Id.Contains(".ip2.", StringComparison.Ordinal)
+			&& node.Id.EndsWith(".check", StringComparison.Ordinal)) == 1, "the tick drawn");
+		Assert.That(_http.Seen(HttpMethod.Get, "playlistId=p3"), Is.Empty, "an empty playlist needs no question");
+
+		Tiles.Pick(session, host, origin, () => session.Picker, "p2");
+		await Tiles.Until(() => session.State.Title.Key == "playlist.already", "the answer");
+		await Tiles.Until(() => Rendered.Shows(host, "Already in it"), "the answer drawn");
+		Assert.That(_http.Seen(HttpMethod.Post, "playlistItems"), Is.Empty);
+
+		// Another playlist gets it, and is then ticked although YouTube does not list it yet.
+		_time.Advance(PlaylistWidgetSession.ResultShown);
+		Tiles.Press(session, host, "face", origin);
+		Tiles.Pick(session, host, origin, () => session.Picker, "p1");
+		await Tiles.Until(() => session.State.Title.Key == "playlist.added", "the add");
+		Assert.That(_http.Seen(HttpMethod.Post, "playlistItems"), Has.Count.EqualTo(1));
+		Assert.That(await services.ContainsAsync(new TrackRef(MusicPlatform.YouTubeMusic, "vid1", ""), "p1", CancellationToken.None, true), Is.True);
+	}
+
+	[Test]
+	public async Task A_track_removed_since_the_tick_can_be_added_again()
+	{
+		var items = """{"items":[{"track":{"uri":"spotify:track:abc"}}],"next":null}""";
+		_source.Set(Sessions.Spotify());
+		_http.On(HttpMethod.Get, SpotifyApi.ApiBase + "me/playlists", HttpStatusCode.OK, SpotifyPlaylists)
+			.On(HttpMethod.Get, SpotifyApi.ApiBase + "me/player/currently-playing", HttpStatusCode.OK, """{"item":{"uri":"spotify:track:abc"}}""")
+			.On(HttpMethod.Get, SpotifyApi.ApiBase + "playlists/mine/items", (_, _) => FakeHttp.Json(HttpStatusCode.OK, items))
+			.On(HttpMethod.Post, SpotifyApi.ApiBase + "playlists/mine/items", HttpStatusCode.Created, "{}");
+		var services = await Tiles.ServicesAsync(_http, _time, config => Tiles.AddSpotify(config, Sessions.Now));
+		await using var session = Open(services);
+		var host = UiTestHost.Render(session.View);
+		var origin = new FakeUiEventOrigin();
+		Tiles.Press(session, host, "face", origin);
+		await Tiles.Until(() => session.Picker.Items.Any(item => item is { Id: "mine", Current: true }), "the tick");
+
+		items = """{"items":[{"item":{"uri":"spotify:track:other"}}],"next":null}""";
+		Tiles.Pick(session, host, origin, () => session.Picker, "mine");
+
+		await Tiles.Until(() => session.State.Title.Key == "playlist.added", "the add");
+	}
+
 	private sealed class SilentSpicetify : ISpicetifyBridge
 	{
 		public event EventHandler? Changed { add { } remove { } }
@@ -271,6 +334,8 @@ public sealed class PlaylistWidgetTests
 
 		public Task<IReadOnlyList<PlaylistInfo>> GetPlaylistsAsync(CancellationToken cancellationToken)
 			=> Never<IReadOnlyList<PlaylistInfo>>(cancellationToken);
+
+		public Task<bool> ContainsAsync(string playlistUri, string trackUri, CancellationToken cancellationToken) => Never<bool>(cancellationToken);
 
 		public Task AddAsync(string playlistUri, string trackUri, CancellationToken cancellationToken) => Never<bool>(cancellationToken);
 

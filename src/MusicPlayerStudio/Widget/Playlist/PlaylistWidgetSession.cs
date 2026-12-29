@@ -16,12 +16,20 @@ namespace MusicPlayerStudio.Widget.Playlist;
 /// <summary>
 /// "Add to playlist" for the track the followed app plays. A press notes the track at once, opens the account's
 /// playlists for that app's platform, and adds the noted track to the one picked, so a song that ends while the
-/// list is open is not the one added.
+/// list is open is not the one added. The playlists that already hold the track are ticked, and picking one of them
+/// says so instead of adding it twice.
 /// </summary>
 public sealed class PlaylistWidgetSession : LiveSession
 {
 	internal static readonly TimeSpan ResultShown = TimeSpan.FromSeconds(3);
 	internal static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(15);
+
+	/// <summary>How long a pick waits to learn that the track is already there; past it, the track is added.</summary>
+	internal static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(4);
+
+	/// <summary>Each playlist is a request, and YouTube counts them: past this many, only the one picked is checked.</summary>
+	private const int MaxChecked = 50;
+	private const int ChecksAtOnce = 5;
 
 	private const string PickerTitle = "playlist.pickerTitle";
 	private const string PickerLoading = "playlist.pickerLoading";
@@ -31,6 +39,7 @@ public sealed class PlaylistWidgetSession : LiveSession
 	private const string AddKey = "playlist.add";
 	private const string AddingKey = "playlist.adding";
 	private const string AddedKey = "playlist.added";
+	private const string AlreadyKey = "playlist.already";
 	private const string UnsupportedKey = "playlist.unsupported";
 	private const string ConnectKey = "playlist.connect";
 
@@ -45,6 +54,8 @@ public sealed class PlaylistWidgetSession : LiveSession
 
 	private bool _adding;
 	private string? _addedTo;
+	private bool _already;
+	private HashSet<string> _holding = [];
 	private ITimer? _resultTimer;
 	private int _pickCount;
 	private bool _prefetching;
@@ -101,6 +112,7 @@ public sealed class PlaylistWidgetSession : LiveSession
 			AddKey => Strings.Playlist.Add(),
 			AddingKey => Strings.Playlist.Adding(),
 			AddedKey => Strings.Playlist.Added(),
+			AlreadyKey => Strings.Playlist.Already(),
 			PickerTitle => Strings.Playlist.Picker.Title(),
 			PickerLoading => Strings.Playlist.Picker.Loading(),
 			PickerEmpty => Strings.Playlist.Picker.Empty(),
@@ -128,13 +140,14 @@ public sealed class PlaylistWidgetSession : LiveSession
 	}
 
 	internal static TileState Describe(PlaylistOptions options, PlayerViewState player, MusicPlatform platform,
-		bool connected, bool adding, string? addedTo)
+		bool connected, bool adding, string? addedTo, bool already = false)
 	{
 		if (addedTo is not null)
 		{
 			return new TileState
 			{
-				Icon = UiIcons.Check, Accent = TileColors.Success, Title = new TileText(AddedKey),
+				Icon = UiIcons.Check, Accent = already ? TileColors.Warning : TileColors.Success,
+				Title = new TileText(already ? AlreadyKey : AddedKey),
 				Subtitle = TileText.Literal(addedTo)
 			};
 		}
@@ -191,7 +204,7 @@ public sealed class PlaylistWidgetSession : LiveSession
 	private TileState Compute()
 	{
 		var platform = _app.Platform;
-		return CustomTexts.Apply(Describe(_options, _app.Current, platform, _services.CanAddToPlaylist(platform), _adding, _addedTo),
+		return CustomTexts.Apply(Describe(_options, _app.Current, platform, _services.CanAddToPlaylist(platform), _adding, _addedTo, _already),
 			_options.Tile, _app.Current);
 	}
 
@@ -269,6 +282,7 @@ public sealed class PlaylistWidgetSession : LiveSession
 		_ = capture.ContinueWith(task => _ = task.Exception, TaskScheduler.Default);
 		var pickId = ++_pickCount;
 		_pick = (pickId, platform, capture);
+		_holding = [];
 		_picker.Open(new PickerState
 		{
 			Title = _options.Tile.CustomPickerTitle is { } custom
@@ -277,12 +291,17 @@ public sealed class PlaylistWidgetSession : LiveSession
 			Items = _listed.Platform == platform ? Choices(_listed.Playlists) : [],
 			Message = _listed.Platform == platform ? Note(_listed.Playlists) : new TileText(PickerLoading)
 		});
-		Run(token => FillPickerAsync(pickId, platform, token), "Listing the playlists");
+		Run(token => FillPickerAsync(pickId, platform, capture, token), "Listing the playlists");
 	}
 
-	internal static IReadOnlyList<PickItem> Choices(IReadOnlyList<PlaylistInfo> playlists)
+	/// <param name="holding">The ids of the playlists that already hold the track: they are ticked.</param>
+	internal static IReadOnlyList<PickItem> Choices(IReadOnlyList<PlaylistInfo> playlists, IReadOnlySet<string>? holding = null)
 	{
-		return [.. playlists.Select(playlist => new PickItem(playlist.Id, TileText.Literal(playlist.Name), UiIcons.ListPlay))];
+		return
+		[
+			.. playlists.Select(playlist => new PickItem(playlist.Id, TileText.Literal(playlist.Name), UiIcons.ListPlay,
+				holding?.Contains(playlist.Id) == true))
+		];
 	}
 
 	private static TileText Note(IReadOnlyList<PlaylistInfo> playlists)
@@ -292,7 +311,7 @@ public sealed class PlaylistWidgetSession : LiveSession
 
 	/// <summary>Lists the playlists for the open picker, within a bounded time: a service that does not answer
 	/// is said in the list instead of leaving it loading.</summary>
-	private async Task FillPickerAsync(int pickId, MusicPlatform platform, CancellationToken token)
+	private async Task FillPickerAsync(int pickId, MusicPlatform platform, Task<TrackRef> capture, CancellationToken token)
 	{
 		IReadOnlyList<PlaylistInfo> playlists;
 		using (var deadline = new CancellationTokenSource(ListTimeout, _time))
@@ -326,9 +345,81 @@ public sealed class PlaylistWidgetSession : LiveSession
 			_listed = (platform, playlists);
 			if (_pick?.Id == pickId)
 			{
-				_picker.Show(state => state with { Items = Choices(playlists), Message = Note(playlists) });
+				_picker.Show(state => state with { Items = Choices(playlists, _holding), Message = Note(playlists) });
 			}
 		});
+
+		await TickAsync(pickId, capture, playlists, token).ConfigureAwait(false);
+	}
+
+	/// <summary>Ticks the playlists that already hold the track, each as soon as it is known. A playlist that cannot be
+	/// read is left unticked.</summary>
+	private async Task TickAsync(int pickId, Task<TrackRef> capture, IReadOnlyList<PlaylistInfo> playlists, CancellationToken token)
+	{
+		TrackRef track;
+		try
+		{
+			track = await capture.WaitAsync(token).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			// Said when a playlist is picked.
+			return;
+		}
+
+		var failed = false;
+		var parallel = new ParallelOptions { MaxDegreeOfParallelism = ChecksAtOnce, CancellationToken = token };
+		await Parallel.ForEachAsync(playlists.Where(playlist => playlist.ItemCount != 0).Take(MaxChecked), parallel, async (playlist, stop) =>
+		{
+			if (Volatile.Read(ref failed) || Volatile.Read(ref _pickCount) != pickId || !_picker.IsOpen)
+			{
+				return;
+			}
+
+			try
+			{
+				if (!await _services.ContainsAsync(track, playlist.Id, stop).ConfigureAwait(false))
+				{
+					return;
+				}
+			}
+			catch (Exception exception) when (!stop.IsCancellationRequested)
+			{
+				Logger.Debug(exception, "The playlist {Playlist} could not be checked", playlist.Name);
+				if (exception is ServiceException { Failure: ServiceFailure.QuotaExceeded or ServiceFailure.Unauthorized })
+				{
+					// The next ones would be refused too.
+					Volatile.Write(ref failed, true);
+				}
+
+				return;
+			}
+
+			Update(() =>
+			{
+				if (_pick?.Id == pickId)
+				{
+					_holding.Add(playlist.Id);
+					_picker.Show(state => state with { Items = Choices(_listed.Playlists, _holding) });
+				}
+			});
+		}).ConfigureAwait(false);
+	}
+
+	/// <summary>Asked again at the pick: the ticks may still be on their way, or a few minutes old.</summary>
+	private async Task<bool> IsAlreadyInAsync(TrackRef track, string playlistId, bool ticked, CancellationToken token)
+	{
+		using var deadline = new CancellationTokenSource(CheckTimeout, _time);
+		using var limit = CancellationTokenSource.CreateLinkedTokenSource(token, deadline.Token);
+		try
+		{
+			return await _services.ContainsAsync(track, playlistId, limit.Token, fresh: true).ConfigureAwait(false);
+		}
+		catch (Exception exception) when (!token.IsCancellationRequested)
+		{
+			Logger.Debug(exception, "The picked playlist could not be checked");
+			return ticked;
+		}
 	}
 
 	private void Pick(string playlistId)
@@ -348,11 +439,12 @@ public sealed class PlaylistWidgetSession : LiveSession
 		var name = _listed.Platform == pick.Platform
 			? _listed.Playlists.FirstOrDefault(playlist => playlist.Id == playlistId)?.Name ?? string.Empty
 			: string.Empty;
+		var ticked = _holding.Contains(playlistId);
 		_pick = null;
 		_picker.Close();
 		_adding = true;
 		_state.Set(Compute());
-		Run(token => AddAsync(pick.Platform, pick.Capture, playlistId, name, origin, token), "Adding the track to a playlist");
+		Run(token => AddAsync(pick.Platform, pick.Capture, playlistId, name, ticked, origin, token), "Adding the track to a playlist");
 	}
 
 	private void ClosePicker()
@@ -362,14 +454,20 @@ public sealed class PlaylistWidgetSession : LiveSession
 	}
 
 	private async Task AddAsync(MusicPlatform platform, Task<TrackRef> capture, string playlistId, string name,
-		IUiEventOrigin? origin, CancellationToken token)
+		bool ticked, IUiEventOrigin? origin, CancellationToken token)
 	{
 		try
 		{
 			var track = await capture.ConfigureAwait(false);
+			if (await IsAlreadyInAsync(track, playlistId, ticked, token).ConfigureAwait(false))
+			{
+				ShowAdded(name, already: true);
+				return;
+			}
+
 			await _services.AddAsync(track, playlistId, token).ConfigureAwait(false);
 			Logger.Information("Added {Track} to the {Platform} playlist {Playlist}", track.Title, platform, name);
-			ShowAdded(name);
+			ShowAdded(name, already: false);
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
@@ -389,12 +487,13 @@ public sealed class PlaylistWidgetSession : LiveSession
 		});
 	}
 
-	private void ShowAdded(string playlist)
+	private void ShowAdded(string playlist, bool already)
 	{
 		Update(() =>
 		{
 			_adding = false;
 			_addedTo = playlist;
+			_already = already;
 			_state.Set(Compute());
 			_resultTimer?.Dispose();
 			_resultTimer = _time.CreateTimer(_ => Update(() =>

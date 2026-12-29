@@ -10,7 +10,7 @@ de Windows.
 ![.NET 10](https://img.shields.io/badge/.NET-10-512bd4)
 ![Windows](https://img.shields.io/badge/Windows-10%201803%2B-0078d4)
 ![Licence MIT](https://img.shields.io/badge/licence-MIT-green)
-![Version](https://img.shields.io/badge/version-1.9.2-informational)
+![Version](https://img.shields.io/badge/version-1.9.3-informational)
 
 > 🇬🇧 *A fully customizable now-playing widget for Macro Deck 3 on Windows, plus per-app audio output, in-app volume
 > and add-to-playlist widgets for Spotify (free, via Spicetify), YouTube Music and Jellyfin Desktop. UI in English and French.*
@@ -24,7 +24,7 @@ de Windows.
 | **Music Player Studio** | Titre, artiste, album, pochette, progression, précédent / lecture / suivant | aucun |
 | **Sortie audio** | Change la sortie (casque, enceintes, TV…) **de l'appli de musique seulement**, comme le mélangeur de volume de Windows | aucun |
 | **Volume de l'appli** | Curseur du volume de l'appli (jamais celui du PC), dans le mélangeur Windows ou dans l'appli elle-même + variable `music_player_studio_volume` | aucun pour le mélangeur |
-| **Ajouter à une playlist** | Ajoute le titre en cours à une de tes playlists, sur la bonne plateforme | Spicetify (gratuit), compte Google ou serveur Jellyfin |
+| **Ajouter à une playlist** | Ajoute le titre en cours à une de tes playlists, sur la bonne plateforme ; une coche marque celles qui l'ont déjà | Spicetify (gratuit), compte Google ou serveur Jellyfin |
 
 Tous partagent le réglage **Applis** : choisis par ex. Spotify + YouTube Music, et le widget ne suit qu'elles — une
 vidéo dans le navigateur ou le son d'un jeu ne le détourne plus.
@@ -58,7 +58,7 @@ se fait avec un code (connexion rapide), sans donner de mot de passe.
 
 ## 📦 Installation
 
-1. Télécharge **`Music Player Studio 1.9.2.macroDeckPlugin`** dans les [Releases](../../releases).
+1. Télécharge **`Music Player Studio 1.9.3.macroDeckPlugin`** dans les [Releases](../../releases).
 2. Macro Deck → **Intégrations → Installer depuis un fichier…** → choisis le fichier.
 3. Le paquet n'est pas signé par le Store : coche la case de consentement. Les mises à jour gardent les réglages
    de tes widgets.
@@ -73,7 +73,7 @@ se fait avec un code (connexion rapide), sans donner de mot de passe.
 Prérequis : SDK .NET 10 et l'outil `macrodeck-plugin` (`dotnet tool install -g MacroDeck.Plugin.Cli`).
 
 ```bash
-dotnet test                                   # 352 tests
+dotnet test                                   # 356 tests
 cd src/MusicPlayerStudio
 macrodeck-plugin build --output ../../dist    # produit le .macroDeckPlugin
 macrodeck-plugin preview render --project . --cells 4x2 --cells 2x2   # aperçus PNG
